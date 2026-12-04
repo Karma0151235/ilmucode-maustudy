@@ -36,11 +36,16 @@ const Classroom = (() => {
       ok = perRow * 62 * z <= W - 16 && y0 + 24 * z <= dockTop - 2 && (rows === 1 || y1 - y0 >= 64 * z);
       if (ok) break fit;
     }
-    if (!ok) { z = zs.at(-1) || .75; rows = n > 3 && W < 6 * 62 ? 2 : 1; perRow = Math.ceil(n / rows); } // squeeze: last resort
-    const gap = Math.min(110 * z, (W - 16) / perRow);
+    if (!ok) { // squeeze (short phones): smallest zoom, desks sit just above the dock so students stay visible
+      z = zs.at(-1) || .75; rows = n > 3 && W < 6 * 62 ? 2 : 1; perRow = Math.ceil(n / rows);
+      y1 = dockTop - 26 * z; y0 = rows === 1 ? y1 : y1 - 40 * z;
+    }
+    // squeezed desks share the cikgu's height, so keep them to the right of the cikgu
+    const xl = ok || side ? 8 : home.x + 26 * z, mid = (xl + W - 8) / 2;
+    const gap = Math.min(110 * z, (W - 8 - xl) / perRow);
     const desks = st.players.map((_, i) => {
       const r = Math.floor(i / perRow), c = i % perRow, inRow = r === rows - 1 ? n - perRow * (rows - 1) : perRow;
-      return { x: Math.round(W / 2 + (c - (inRow - 1) / 2) * gap + (r % 2 ? gap * .25 : 0)), y: Math.round(rows === 1 ? lerp(y0, y1, .45) : lerp(y0, y1, r)) };
+      return { x: Math.round(mid + (c - (inRow - 1) / 2) * gap + (r % 2 ? gap * .25 : 0)), y: Math.round(rows === 1 ? lerp(y0, y1, .45) : lerp(y0, y1, r)) };
     });
     return { bt, floorY, desks, home, side, z };
   }

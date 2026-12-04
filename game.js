@@ -485,9 +485,9 @@ function joinRoom(code, name, av) {
   // "Selamat pagi, cikgu!" = ready. More than half of the class -> 3 s countdown (server decides).
   function greet() {
     const s = n.st, on = s.players.filter(p => p.on), r = on.filter(p => p.ready).length, need = Math.floor(on.length / 2) + 1, mine = s.players.find(p => p.pid === n.me)?.ready;
-    const status = on.length < 2 ? L('Tunggu sekurang-kurangnya 2 murid.', 'Wait for at least 2 students.')
+    const status = on.length < 2 ? L('Perlu 2+ murid untuk mula.', 'Need 2+ students to start.')
       : s.startIn ? `${L('Kelas mula dalam', 'Class starts in')} <b id="cdn">${Math.ceil(s.startIn / 1000)}</b>…`
-      : `${r}/${on.length} ${L('sudah beri salam', 'have greeted')} · ${L('perlu', 'need')} ${need}`;
+      : `${r}/${on.length} ${L('beri salam', 'greeted')} · ${L('perlu', 'need')} ${need}`;
     return `<p class="who gstat">${status}</p>
       <button class="btn ${mine ? 'ghost' : ''}" id="rd" aria-pressed="${!!mine}" ${mine ? `title="${L('Tekan untuk batal', 'Tap to undo')}"` : ''}>${mine ? `✓ ${L('SUDAH BERI SALAM', 'GREETED')}` : L('SELAMAT PAGI, CIKGU!', 'GOOD MORNING, CIKGU!')}</button>`;
   }
