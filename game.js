@@ -179,7 +179,7 @@ function advancer(go) {
 
 // ---------- Home ----------
 function home() {
-  stop(); redraw = home; top();
+  stop(); redraw = home; top(); Scene.subject = S.sub;
   const p = P(), done = p.daily[today()], ba = p.bestAlt;
   if (home.fresh !== false) calmScene(ba); home.fresh = false;
   sky('home', `<div class="hero"><h1 class="logo">MAU<span>STUDY</span></h1>
@@ -287,7 +287,9 @@ function tutor(missed) {
     return { id: r.q.id, subject: r.q.subject, type: r.q.type, difficulty: r.q.difficulty, prompt: r.prompt ?? v.prompt, options: r.options ?? v.options ?? null,
       correct: r.correct ?? v.answer, given: r.given || null, source: { paper_id: r.q.source.id, question_no: r.q.source.no }, fallback: fallback(r) };
   };
-  const fmt = e => `${esc(e.explanation)}${e.mistake ? `<br><span class="dim">${L('Silap', 'Mistake')}:</span> ${esc(e.mistake)}` : ''}${e.tip ? `<br><span class="tip">${L('TIP', 'TIP')}</span> ${esc(e.tip)}` : ''}`;
+  // Links are built from ilmu's search phrase, never from URLs it writes, so they cannot be made up.
+  const links = q => `<span class="tlinks"><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" rel="noopener">▶ YouTube</a><a href="https://www.google.com/search?q=${encodeURIComponent(q + ' nota SPM')}" target="_blank" rel="noopener">${L('Nota', 'Notes')} ↗</a></span>`;
+  const fmt = e => `${e.topic ? `<span class="ttopic">${esc(e.topic)}</span>` : ''}${esc(e.explanation)}${e.mistake ? `<br><span class="dim">${L('Silap', 'Mistake')}:</span> ${esc(e.mistake)}` : ''}${e.tip ? `<br><span class="tip">TIP</span> ${esc(e.tip)}` : ''}${e.search ? links(e.search) : ''}`;
   async function fill() {
     if (!missed.length) return;
     const lang = S.lang;
@@ -347,6 +349,7 @@ function runRace(mode, qs) {
   }
   function start() {
     const q = qs[i];
+    Scene.subject = q.subject;
     T = q.time; phase = 'ask'; hint = ''; verdict = null; picked = null; anim = true; document.onkeydown = null; draw();
     tw(g => g.from('.def', { opacity: 0, x: 30, duration: .3, ease: 'power2.out' }));
     timeLeft = countdown(T, () => { picked = -1; finish('time'); });
@@ -454,6 +457,7 @@ function runExam(qs) {
     bindOpts(choose);
   }
   function start() {
+    Scene.subject = qs[i].q.subject;
     picked = null; anim = true; draw();
     tw(g => g.from('.opt', { opacity: 0, x: 24, duration: .25, stagger: .05 }));
     countdown(qs[i].q.time, () => choose(-1));

@@ -7,17 +7,19 @@ const SCHEMA = {
   type: 'object', required: ['explanations'],
   properties: { explanations: { type: 'array', items: {
     type: 'object', required: ['id', 'explanation'],
-    properties: { id: { type: 'string' }, explanation: { type: 'string' }, mistake: { type: 'string' }, tip: { type: 'string' } },
+    properties: { id: { type: 'string' }, topic: { type: 'string' }, explanation: { type: 'string' }, mistake: { type: 'string' }, tip: { type: 'string' }, search: { type: 'string' } },
   } } },
 };
 
 const SYSTEM = lang => `You are ilmu, a patient SPM revision tutor for Malaysian Form 4-5 students (KSSM syllabus).
 For each question the student missed, write in ${lang === 'en' ? 'English' : 'Bahasa Melayu'}:
-- explanation: the concept behind the correct answer in 2-3 short sentences, naming the KSSM topic/chapter it belongs to.
-- mistake: only if the student gave an answer, why that answer is wrong or why it was tempting (the misconception). One sentence.
-- tip: a short memory aid (max 15 words).
+- topic: the KSSM topic name and form, max 6 words (e.g. "Kadar Tindak Balas · T5"). No chapter numbers.
+- explanation: the concept behind the correct answer, max 2 short sentences. Do not restate the topic or the question.
+- mistake: ONLY when "given" is not null: why that answer is wrong or tempting, one sentence. Omit the field otherwise.
+- tip: a memory aid, max 12 words.
+- search: a YouTube search phrase a student would type to learn this concept for SPM, max 8 words, in the same language.
 Use SPM marking-scheme keywords. Stay within the KSSM syllabus; if unsure, say what to check in the textbook rather than guessing.
-Reply with JSON only: {"explanations":[{"id","explanation","mistake","tip"}]}, one entry per question id.`;
+Reply with JSON only: {"explanations":[{"id","topic","explanation","mistake","tip","search"}]}, one entry per question id.`;
 
 const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
 
@@ -32,11 +34,16 @@ export function cleanItems(items) {
 }
 
 // Trust nothing from the model either: only known ids, only string fields.
-export function cleanExplanations(raw, ids) {
-  const want = new Set(ids), seen = new Set();
+export function cleanExplanations(raw, items) {
+  const want = new Set(items.map(i => i.id)), gave = new Set(items.filter(i => i.given).map(i => i.id)), seen = new Set();
   const list = raw && Array.isArray(raw.explanations) ? raw.explanations : [];
   return list.filter(e => e && want.has(e.id) && typeof e.explanation === 'string' && e.explanation.trim() && !seen.has(e.id) && seen.add(e.id))
-    .map(e => ({ id: e.id, explanation: str(e.explanation, 800), ...(e.mistake ? { mistake: str(e.mistake, 400) } : {}), ...(e.tip ? { tip: str(e.tip, 200) } : {}) }));
+    .map(e => {
+      const o = { id: e.id, explanation: str(e.explanation, 600) };
+      for (const [k, n] of [['topic', 60], ['tip', 160], ['search', 80]]) if (str(e[k], n).trim()) o[k] = str(e[k], n).trim();
+      if (gave.has(e.id) && str(e.mistake, 300).trim()) o.mistake = str(e.mistake, 300).trim(); // no "you gave no answer" filler
+      return o;
+    });
 }
 
 export async function explain(req, env, cors) {
@@ -59,5 +66,5 @@ export async function explain(req, env, cors) {
   if (!r.ok) { console.log('ilmu', r.status, (await r.text()).slice(0, 300)); return json({ error: 'ilmu ' + r.status }, 502); }
   const out = await r.json();
   let parsed; try { parsed = JSON.parse((out.choices?.[0]?.message?.content || '').replace(/^\s*```(json)?|```\s*$/g, '')); } catch { return json({ error: 'ilmu returned non-json' }, 502); }
-  return json({ explanations: cleanExplanations(parsed, items.map(i => i.id)) });
+  return json({ explanations: cleanExplanations(parsed, items) });
 }

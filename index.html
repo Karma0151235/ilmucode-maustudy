@@ -136,7 +136,7 @@ textarea{width:100%;min-height:110px;background:var(--chalk);color:var(--ink);bo
 .dock .ans input{min-height:48px;font-size:19px}
 .ptime{height:8px;background:#0c1119;margin-top:8px;box-shadow:0 0 0 2px var(--ink)}.ptime i{display:block;height:100%;width:100%;background:var(--cyan);transition:width .1s linear}
 .ptime.hot i{background:var(--red)}
-.dock .fb{min-height:30px;margin-top:8px;font-size:clamp(17px,2vw,22px);line-height:1.3}.dock .fb b{font-size:1.3em}
+.dock .fb{min-height:30px;margin-top:8px;font-size:clamp(17px,2vw,22px);line-height:1.3}.dock .fb b{font-size:1em}
 .anschalk{color:var(--yel);margin-top:6px}.anschalk b{text-decoration:underline wavy rgba(255,204,41,.5)}
 .lobby{padding:12px}
 .arr{background:none;border:0;color:var(--dim);font:700 16px Silkscreen,monospace;min-width:30px;min-height:40px;cursor:pointer}.arr:hover{color:var(--yel)}
@@ -207,7 +207,9 @@ textarea{width:100%;min-height:110px;background:var(--chalk);color:var(--ink);bo
 @keyframes paperdrop{0%{transform:translateY(-120px) rotate(-14deg);opacity:0}55%{transform:translateY(8px) rotate(6deg);opacity:1}80%{transform:translateY(-3px) rotate(1deg)}100%{transform:rotate(3deg)}}
 @keyframes sway{50%{transform:rotate(-1.5deg)}}
 /* after-match tutor */
-.tutor li{display:grid;gap:4px}.tutor .tsrc{font:700 10px Silkscreen,monospace;letter-spacing:.12em;color:var(--cyan)}
+.tutor li{display:grid;gap:3px;font-size:15px;line-height:1.35;padding:8px 10px}.tutor .tq{font-size:14px;color:#9fb0c3}.tutor .ta{font-size:14px}.tutor .ta b{font-weight:400}
+.tutor .ttopic{display:inline-block;font:700 10px Silkscreen,monospace;letter-spacing:.08em;color:var(--ink);background:var(--cyan);padding:1px 5px;margin-right:6px}
+.tutor .tlinks{display:flex;gap:10px;margin-top:4px;font-size:13px}.tutor .tlinks a{color:var(--cyan)}.tutor .tsrc{font:700 10px Silkscreen,monospace;letter-spacing:.12em;color:var(--cyan)}
 .tutor p{margin:0}.tutor .tq{color:#dbe5f0}.tutor s{color:var(--red)}.tutor .ta b{color:var(--ok)}
 .tutor .tx{border-top:2px dashed #2a3547;padding-top:6px}.tutor .tx.wait{color:var(--dim);animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:.45}}
 .tutor .tip{font:700 11px Silkscreen,monospace;background:var(--yel);color:var(--ink);padding:0 5px}

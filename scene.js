@@ -29,15 +29,15 @@ const Scene = (() => {
   const BASEPAL = { T: '#2b2d42', L: '#a8e6ff', W: '#f4f4f0', Y: '#fff3a3', R: '#e63946', G: '#8d99ae', S: '#c68863', N: '#3b2a1e', E: '#141414', K: '#1b1b22', P: '#ff6bcb', F: '#ffb703' };
   const RIDE = { P: '#4b5d2a' }; // rider: white school shirt, olive trousers
   const VEH = [
-    { ms: 'Basikal Mainan', en: 'Toy Bike', at: 0, A: '#ff4d6d', H: '#ffd23f', pal: RIDE, map: ['........................', '......HHHH..............', '......HHHHH.............', '.....HHHHHH.............', '.....HHHHHLL............', '......SSSE..............', '......SSSS..............', '......WWWW..............', '......WWWWWSS...........', '.....WWWW....SSSSG......', '.....WWWW.......G.......', '.....WWWW........GGGGG..', '....NNPPPPPP.....GYYYY..', '......PPPPPP.AAAAAYYYY..', '.......AAAAPA..AA.A.....', '.......AA.PP..A...A.....', '......A..AP..A....A.....', '......A..APAA.....A.....', '......A..KKK......A.....', '.....A.AA..........A....', '.....AA............A....', '........................'], wheels: [[5, 20, 4], [19, 20, 4]] },
-    { ms: 'Basikal', en: 'Bicycle', at: 600, A: '#3a86ff', H: '#ff5d73', pal: RIDE, map: ['..............................', '..............................', '..........HHHH................', '..........HHHHH...............', '.........HHHHHH...............', '.........HHHHHLL..............', '..........SSSE................', '..........SSSS................', '.........WWWW.................', '.........WWWWWWSSS............', '........WWWW......SSSSSGG.....', '.......WWWW..........G...G....', '......NNPPPPPPP.......G.......', '........PPPPPPP.......G.......', '.........GAAAAPAAAAAAAA.......', '.........AA...P.....AAA.......', '........A.A..PP....A...A......', '........A..A.P...AA....A......', '........A...AP..A......A......', '.......A....APAA.......A......', '.......A....KKK.........A.....', '......A.AAAA............A.....', '......AA................A.....', '..............................'], wheels: [[6, 22, 5], [24, 22, 5]] },
-    { ms: 'Skuter', en: 'Scooter', at: 1500, A: '#ffb000', H: '#3a86ff', pal: RIDE, map: ['..............................', '.........HHHH.................', '.........HHHHH................', '........HHHHHH................', '........HHHHHLL...............', '.........SSSE.................', '.........SSSS.................', '.........WWWW.....SSSSSSGG....', '.........WWWWWSSSS....AA.Y....', '........WWWW..........AA......', '.......WWWW...........AA......', '.......WWWW...........AA......', '....NNNNPPPPPPPPP.....AA......', '...AAAAAPPPPPPPPP......AA.....', '..AAAAAAAAAAAAAPP......AA.....', '.RAAAAAAAAAAAAKKK....AAAA.....', '..AAAAAAAAAAAAAAAAAAAAAAA.....', '....TTTTTTTTTAAAAAAAAAAAA.....', '..............................', '..............................', '..............................', '..............................'], wheels: [[6, 19, 4], [22, 19, 4]] },
-    { ms: 'Motosikal', en: 'Motorbike', at: 2600, A: '#e63946', H: '#f4f4f0', pal: RIDE, map: ['..................................', '..................................', '.............HHHH.................', '.............HHHHH................', '............HHHHHH................', '............HHHHHLL...............', '.............SSSE.................', '............WSSSS.................', '..........WWWW....................', '.........WWWW...WWSS..............', '........WWWW........SSSSSAAA......', '.....NNNNPPPPPPPP...AAAAAAALL.....', '....AAAAAPPPPPPPP...AAAAAAALL.....', '...RAAAAAAWWWWWPPWWWWWAAAAALL.....', '........AAAAAAAPAAAAAAAA..G.Y.....', '........AAAAGGKKKGAAAAAA..G.......', '.........GTTTTTTTTTT.......G......', '........G.TTTTTTTTTT.......G......', '.......G..TTTTTTTTTT.......G......', '......G.....................G.....', '.....G......................G.....', '..................................'], wheels: [[6, 20, 5], [28, 20, 5]] },
-    { ms: 'Kereta', en: 'Car', at: 3800, A: '#2ec4b6', map: ['..........AAAAAAAAAAAA..........', '.........ALLLLLLATLLLLLA........', '........ALLLLLLLATLLLLLLA.......', '.......ALLLLLLLLATLLLLLLLA......', '..AAAAAAAAAAAAAAAAAAAAAAAAAAAA..', '.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAY.', 'RAAAAAAAAAAAAATAAAAAAAAAAAAAAAA.', '.AAAAAAAAAAAAATAAAAAAAAAAAAAAAA.', '.TTTTT.........TT.........TTTTT.'], wheels: [[7, 9, 4], [25, 9, 4]] },
-    { ms: 'Kereta Lumba', en: 'Race Car', at: 5200, A: '#d62828', H: '#ffd23f', map: ['......................HH............', '....AA...............HHH............', '....AAA.............AAAAA...........', '....AAAAAAAAAAAAAAAAAAAAAAAAAAA.....', '...AAWWWWWWWWWWWWWWWWWWWWWWWWAAAAAA.', '...AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', '....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT..'], wheels: [[8, 7, 4], [28, 7, 4]] },
-    { ms: 'Kapal Terbang', en: 'Plane', at: 6800, A: '#3a86ff', hover: 3, map: ['...AA...................................', '...AAA..................................', '...AAAA.................................', '...AAAAA................................', '...WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW....', '..WWWWWLWWLWWLWWLWWLWWLWWLWWLWWWWWWWLL..', '..WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.', '...WWWWWWWWWWWWAAAAAAAAAAWWWWWWWWWWWWW..', '..................AAAAAA................', '....................AA..................'], wheels: [[12, 11, 2], [30, 11, 2]], exhaust: 'jet' },
-    { ms: 'Roket', en: 'Rocket', at: 8500, A: '#e63946', map: ['....AA..............................', '....AAA.............................', '....AAAWWWWWWWWWWWWWWWWWWWWWWWWAA...', '....AAWWWWWWLLLWWWWWWWWWWWWWWWWAAAA.', '....AWWWWWWLLLLLWWWWWWAWWWWWWWWAAAAA', '....AAWWWWWWLLLWWWWWWWWWWWWWWWWAAAA.', '....AAAWWWWWWWWWWWWWWWWWWWWWWWWAA...', '....AAA.............................', '....AA..............................', '......GGGGGGGGGGGGGGGGGGGGGGGG......'], wheels: [[10, 11, 2], [26, 11, 2]], exhaust: 'rocket' },
-    { ms: 'Kapal Angkasa', en: 'Spaceship', at: 10500, A: '#8b5cf6', hover: 8, map: ['..............LLLLLL..................', '............LLWWLLLLLL................', '...........LLLLLLLLLLLLL..............', '..PP....AAAAAAAAAAAAAAAAAAAAAA........', '..PPPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA...', '..PPAAAYAAAAAYAAAAAYAAAAAYAAAAAAAAAAAA', '..PPPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA...', '..PP....TTTTTTTTTTTTTTTTTTTTTT........'], wheels: [], exhaust: 'rocket' },
+    { ms: 'Basikal Mainan', spd: 12, en: 'Toy Bike', at: 0, A: '#ff4d6d', H: '#ffd23f', pal: RIDE, map: ['........................', '......HHHH..............', '......HHHHH.............', '.....HHHHHH.............', '.....HHHHHLL............', '......SSSE..............', '......SSSS..............', '......WWWW..............', '......WWWWWSS...........', '.....WWWW....SSSSG......', '.....WWWW.......G.......', '.....WWWW........GGGGG..', '....NNPPPPPP.....GYYYY..', '......PPPPPP.AAAAAYYYY..', '.......AAAAPA..AA.A.....', '.......AA.PP..A...A.....', '......A..AP..A....A.....', '......A..APAA.....A.....', '......A..KKK......A.....', '.....A.AA..........A....', '.....AA............A....', '........................'], wheels: [[5, 20, 4], [19, 20, 4]] },
+    { ms: 'Basikal', spd: 20, en: 'Bicycle', at: 600, A: '#3a86ff', H: '#ff5d73', pal: RIDE, map: ['..............................', '..............................', '..........HHHH................', '..........HHHHH...............', '.........HHHHHH...............', '.........HHHHHLL..............', '..........SSSE................', '..........SSSS................', '.........WWWW.................', '.........WWWWWWSSS............', '........WWWW......SSSSSGG.....', '.......WWWW..........G...G....', '......NNPPPPPPP.......G.......', '........PPPPPPP.......G.......', '.........GAAAAPAAAAAAAA.......', '.........AA...P.....AAA.......', '........A.A..PP....A...A......', '........A..A.P...AA....A......', '........A...AP..A......A......', '.......A....APAA.......A......', '.......A....KKK.........A.....', '......A.AAAA............A.....', '......AA................A.....', '..............................'], wheels: [[6, 22, 5], [24, 22, 5]] },
+    { ms: 'Skuter', spd: 30, en: 'Scooter', at: 1500, A: '#ffb000', H: '#3a86ff', pal: RIDE, map: ['..............................', '.........HHHH.................', '.........HHHHH................', '........HHHHHH................', '........HHHHHLL...............', '.........SSSE.................', '.........SSSS.................', '.........WWWW.....SSSSSSGG....', '.........WWWWWSSSS....AA.Y....', '........WWWW..........AA......', '.......WWWW...........AA......', '.......WWWW...........AA......', '....NNNNPPPPPPPPP.....AA......', '...AAAAAPPPPPPPPP......AA.....', '..AAAAAAAAAAAAAPP......AA.....', '.RAAAAAAAAAAAAKKK....AAAA.....', '..AAAAAAAAAAAAAAAAAAAAAAA.....', '....TTTTTTTTTAAAAAAAAAAAA.....', '..............................', '..............................', '..............................', '..............................'], wheels: [[6, 19, 4], [22, 19, 4]] },
+    { ms: 'Motosikal', spd: 42, en: 'Motorbike', at: 2600, A: '#e63946', H: '#f4f4f0', pal: RIDE, map: ['..................................', '..................................', '.............HHHH.................', '.............HHHHH................', '............HHHHHH................', '............HHHHHLL...............', '.............SSSE.................', '............WSSSS.................', '..........WWWW....................', '.........WWWW...WWSS..............', '........WWWW........SSSSSAAA......', '.....NNNNPPPPPPPP...AAAAAAALL.....', '....AAAAAPPPPPPPP...AAAAAAALL.....', '...RAAAAAAWWWWWPPWWWWWAAAAALL.....', '........AAAAAAAPAAAAAAAA..G.Y.....', '........AAAAGGKKKGAAAAAA..G.......', '.........GTTTTTTTTTT.......G......', '........G.TTTTTTTTTT.......G......', '.......G..TTTTTTTTTT.......G......', '......G.....................G.....', '.....G......................G.....', '..................................'], wheels: [[6, 20, 5], [28, 20, 5]] },
+    { ms: 'Kereta', spd: 58, en: 'Car', at: 3800, A: '#2ec4b6', map: ['..........AAAAAAAAAAAA..........', '.........ALLLLLLATLLLLLA........', '........ALLLLLLLATLLLLLLA.......', '.......ALLLLLLLLATLLLLLLLA......', '..AAAAAAAAAAAAAAAAAAAAAAAAAAAA..', '.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAY.', 'RAAAAAAAAAAAAATAAAAAAAAAAAAAAAA.', '.AAAAAAAAAAAAATAAAAAAAAAAAAAAAA.', '.TTTTT.........TT.........TTTTT.'], wheels: [[7, 9, 4], [25, 9, 4]] },
+    { ms: 'Kereta Lumba', spd: 80, en: 'Race Car', at: 5200, A: '#d62828', H: '#ffd23f', map: ['......................HH............', '....AA...............HHH............', '....AAA.............AAAAA...........', '....AAAAAAAAAAAAAAAAAAAAAAAAAAA.....', '...AAWWWWWWWWWWWWWWWWWWWWWWWWAAAAAA.', '...AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', '....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT..'], wheels: [[8, 7, 4], [28, 7, 4]] },
+    { ms: 'Kapal Terbang', en: 'Plane', at: 6800, A: '#3a86ff', spd: 120, fly: 34, map: ['...AA...................................', '...AAA..................................', '...AAAA.................................', '...AAAAA................................', '...WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW....', '..WWWWWLWWLWWLWWLWWLWWLWWLWWLWWWWWWWLL..', '..WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.', '...WWWWWWWWWWWWAAAAAAAAAAWWWWWWWWWWWWW..', '..................AAAAAA................', '....................AA..................'], wheels: [[12, 11, 2], [30, 11, 2]], exhaust: 'jet' },
+    { ms: 'Roket', en: 'Rocket', at: 8500, A: '#e63946', spd: 160, fly: 44, map: ['....AA..............................', '....AAA.............................', '....AAAWWWWWWWWWWWWWWWWWWWWWWWWAA...', '....AAWWWWWWLLLWWWWWWWWWWWWWWWWAAAA.', '....AWWWWWWLLLLLWWWWWWAWWWWWWWWAAAAA', '....AAWWWWWWLLLWWWWWWWWWWWWWWWWAAAA.', '....AAAWWWWWWWWWWWWWWWWWWWWWWWWAA...', '....AAA.............................', '....AA..............................', '......GGGGGGGGGGGGGGGGGGGGGGGG......'], wheels: [[10, 11, 2], [26, 11, 2]], exhaust: 'rocket' },
+    { ms: 'Kapal Angkasa', en: 'Spaceship', at: 10500, A: '#8b5cf6', spd: 220, fly: 54, map: ['..............LLLLLL..................', '............LLWWLLLLLL................', '...........LLLLLLLLLLLLL..............', '..PP....AAAAAAAAAAAAAAAAAAAAAA........', '..PPPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA...', '..PPAAAYAAAAAYAAAAAYAAAAAYAAAAAAAAAAAA', '..PPPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA...', '..PP....TTTTTTTTTTTTTTTTTTTTTT........'], wheels: [], exhaust: 'rocket' },
   ];
   VEH.forEach(v => {
     v.img = sprite(v.map, { ...BASEPAL, A: v.A, H: v.H || '#ffd23f', ...(v.pal || {}) });
@@ -84,6 +84,7 @@ const Scene = (() => {
 
   // ---------- state ----------
   let W = 0, H = 0, PX = 3, Vx = 0, Vy = 0, t = 0, last = 0, cruise = 0, wheelA = 0;
+  let alt = 0, subCur = null, subPrev = null, subK = 1;
   let dist = 0, target = 0, shown = 0, pop = 0, shakeP = 0, tens = 0, flash = 0, flashCol = '255,255,255', lunge = 0, slide = 0, emitAcc = 0, stalled = 0;
   const parts = [], texts = [];
   const api = { lang: 'ms', onUpgrade: null, custom: null, VEH, ZONES, tierAt, sprite, mix };
@@ -149,6 +150,70 @@ const Scene = (() => {
     }
     cx.globalAlpha = 1;
   }
+  // ---------- subject landmarks: a mid layer between the far zone and the roadside ----------
+  const line = (x0, y0, x1, y1, c, w = 1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0; for (let k = 0; k <= n; k++) rect(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, w, w, c); };
+  const disc = (x, y, r, c) => { for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); rect(x - w, y + dy, w * 2, 1, c); } };
+  const SUBJ = {
+    biologi(hy, sc) { // rainforest: buttressed giants, hanging vines, butterflies
+      eachX(0, sc * .45, TILE, ox => {
+        for (const [tx, h, r] of [[40, 70, 16], [210, 90, 20], [400, 64, 14], [540, 82, 18]]) {
+          const x = ox + tx;
+          rect(x - 3, hy - h, 6, h, '#5b4130'); rect(x - 3, hy - h, 2, h, '#7a5a40'); rect(x - 7, hy - 8, 14, 8, '#5b4130');
+          for (const [dx, dy, k] of [[-r * .7, 4, .8], [r * .7, 4, .8], [0, -2, 1]]) disc(x + dx, hy - h + dy, Math.round(r * k), '#1f6b3a');
+          for (const [dx, dy, k] of [[-r * .5, 0, .5], [r * .4, -1, .5], [0, -6, .55]]) disc(x + dx, hy - h + dy, Math.round(r * k), '#2f8a4e');
+          for (let v = -1; v <= 1; v += 2) line(x + v * r * .6, hy - h + 6, x + v * r * .6 + Math.sin(t + tx) * 2, hy - h + 30, '#3fae62');
+        }
+      });
+      for (let i = 0; i < 4; i++) { const bx = ((i * 157 - sc * .3 + t * 14) % W + W) % W, by = hy - 40 - (i * 13) % 30 + Math.sin(t * 3 + i) * 5, f = Math.sin(t * 14 + i) > 0; rect(bx, by, 1, 2, '#2b2d42'); rect(bx - 2, by - (f ? 1 : 0), 2, f ? 2 : 1, ['#ffb703', '#ff6bcb', '#a8e6ff', '#ffd23f'][i]); rect(bx + 1, by - (f ? 1 : 0), 2, f ? 2 : 1, ['#ffb703', '#ff6bcb', '#a8e6ff', '#ffd23f'][i]); }
+    },
+    kimia(hy, sc) { // chemical plant: tanks, chimneys venting coloured smoke, pipes
+      eachX(60, sc * .45, 260, x => {
+        rect(x, hy - 40, 90, 40, '#7f8a9e'); rect(x, hy - 40, 90, 2, '#a9b3c4'); for (let wx = x + 6; wx < x + 84; wx += 12) rect(wx, hy - 30, 6, 5, '#ffe9a8');
+        for (const [cxp, ch, col] of [[x + 14, 74, '#8be08e'], [x + 34, 62, '#c69cff']]) {
+          rect(cxp, hy - ch, 7, ch - 40, '#5d6678'); rect(cxp, hy - ch, 7, 3, '#e63946');
+          for (let k = 0; k < 6; k++) { const age = (t * .6 + k / 6) % 1; disc(cxp + 3 + age * 22 + Math.sin(age * 6 + k) * 3, hy - ch - 4 - age * 34, 2 + Math.round(age * 5), mix(col, '#ffffff', age * .6)); }
+        }
+        disc(x + 130, hy - 18, 18, '#d9dde3'); rect(x + 112, hy - 18, 36, 18, '#d9dde3'); disc(x + 124, hy - 26, 4, '#ffffff');
+        disc(x + 180, hy - 14, 14, '#c3cad6'); rect(x + 166, hy - 14, 28, 14, '#c3cad6');
+        rect(x + 90, hy - 22, 76, 3, '#59607a'); rect(x + 146, hy - 12, 20, 2, '#59607a');
+      });
+    },
+    fizik(hy, sc) { // wind farm + power pylons with sagging cables
+      eachX(30, sc * .45, 200, x => {
+        for (const [tx, h] of [[0, 80], [70, 66], [130, 74]]) {
+          const px = x + tx, py = hy - h;
+          rect(px - 1, py, 3, h, '#eef1f5'); rect(px - 1, py, 1, h, '#ffffff');
+          for (let b = 0; b < 3; b++) { const an = t * 2.2 + tx + b * 2.094; line(px, py, px + Math.cos(an) * 20, py + Math.sin(an) * 20, '#f4f4f0'); }
+          disc(px, py, 2, '#c9d1dc');
+        }
+      });
+      eachX(0, sc * .55, 160, x => {
+        line(x + 4, hy, x + 10, hy - 44, '#59607a'); line(x + 16, hy, x + 10, hy - 44, '#59607a'); rect(x + 2, hy - 36, 16, 2, '#59607a'); rect(x + 4, hy - 26, 12, 1, '#59607a');
+        for (let k = 0; k <= 20; k++) { const u = k / 20; rect(x + 18 + u * 142, hy - 35 + Math.sin(u * Math.PI) * 9, 1, 1, '#2b2d42'); }
+      });
+    },
+    sains(hy, sc) { // observatory, radio dish, ringed planet in the sky
+      const px = W * .22, py = hy * .35; disc(px, py, 9, '#e9c46a'); rect(px - 9, py - 1, 18, 2, '#d4a94f'); line(px - 18, py + 4, px + 18, py - 4, '#f4e3b2');
+      eachX(120, sc * .45, 240, x => {
+        rect(x, hy - 30, 50, 30, '#d9dde3'); rect(x, hy - 30, 50, 2, '#ffffff'); disc(x + 25, hy - 30, 22, '#eef1f5'); rect(x + 3, hy - 30, 44, 22, '#d9dde3');
+        rect(x + 22, hy - 52, 6, 24, '#2b2d42'); rect(x + 20, hy - 8, 10, 8, '#59607a');
+        const dx = x + 140; line(dx, hy, dx + 8, hy - 26, '#8d99ae', 2); for (let k = -14; k <= 14; k++) rect(dx + 8 + k, hy - 30 - Math.round(k * k / 22) - k * .4, 1, 3, '#eef1f5'); line(dx + 8, hy - 30, dx + 18, hy - 44, '#8d99ae');
+        if ((t * 1.5) % 2 < 1) rect(dx + 17, hy - 46, 3, 3, '#ff4d5e');
+      });
+    },
+    sejarah(hy, sc) { // Melaka: red Stadthuys with clock tower, A Famosa gate, istana roofs
+      eachX(40, sc * .45, 320, x => {
+        rect(x, hy - 34, 80, 34, '#a8322d'); rect(x, hy - 34, 80, 2, '#c4473f'); for (let wx = x + 5; wx < x + 76; wx += 10) rect(wx, hy - 26, 5, 8, '#f4e3c8');
+        rect(x + 90, hy - 50, 18, 50, '#a8322d'); rect(x + 88, hy - 54, 22, 4, '#7a2420'); disc(x + 99, hy - 42, 4, '#f4f4f0'); rect(x + 99, hy - 45, 1, 3, '#2b2d42'); rect(x + 99, hy - 42, 3, 1, '#2b2d42');
+        rect(x + 140, hy - 30, 36, 30, '#9a9488'); rect(x + 140, hy - 30, 36, 2, '#bdb6a8'); disc(x + 158, hy - 10, 8, '#3b2a1e'); rect(x + 150, hy - 10, 16, 10, '#3b2a1e');
+        for (let k = 0; k < 4; k++) rect(x + 141 + k * 9, hy - 34, 5, 4, '#9a9488');
+        for (const [ix, w, h] of [[210, 70, 22], [222, 46, 16]]) { for (let k = 0; k < h; k++) rect(x + ix + k * .9, hy - 24 - h + k, w - k * 1.8, 1, k % 3 ? '#6b3a1e' : '#4a2814'); }
+        rect(x + 214, hy - 24, 62, 24, '#c08a52'); for (let k = 0; k < 6; k++) rect(x + 218 + k * 10, hy - 20, 4, 8, '#3b2a1e');
+      });
+    },
+  };
+  function drawSubject(id, a, hy, sc) { cx.globalAlpha = a; SUBJ[id](hy, sc); cx.globalAlpha = 1; }
+
   function drawProps(z, a, ry, sc) { // roadside objects, full speed
     cx.globalAlpha = a;
     for (const p of props) eachX(p.x, sc, 30, x => {
@@ -195,7 +260,9 @@ const Scene = (() => {
       if (up) { pop = 1; flash = .8; flashCol = '255,255,255'; shakeP = Math.max(shakeP, 6); for (let i = 0; i < 50; i++) { const ang = rnd() * 6.28, v = 40 + rnd() * 90; P(Vx, Vy - 12, Math.cos(ang) * v, Math.sin(ang) * v, .6 + rnd() * .5, ['#ffffff', '#ffd23f', '#a8e6ff'][i % 3], 2, 0, 1); } api.onUpgrade?.(tier, VEH[tier]); }
     }
     const v = VEH[shown], sc = 2;
-    const base = (stalled > 0 ? 4 : 18 + shown * 9) * (calm ? .4 : 1);
+    const base = (stalled > 0 ? 4 : v.spd) * (calm ? .4 : 1);
+    alt += (Math.min(v.fly || 0, Vy * .4) - alt) * Math.min(1, dt * 1.6); // take off / land smoothly
+    subK = Math.min(1, subK + dt * 1.2);
     cruise += (base + boostV) * dt;
     wheelA += (base + boostV) * dt / 6;
     lunge += (Math.max(-34, Math.min(46, (target - dist) * PXM * .25)) - lunge) * Math.min(1, dt * 6);
@@ -231,6 +298,8 @@ const Scene = (() => {
     cx.globalAlpha = 1;
     // far + props, cross-faded between zones
     for (const [i, w] of zw) drawFar(i, w, Vy - 2, cruise);
+    if (subPrev && subK < 1) drawSubject(subPrev, 1 - subK, Vy - 2, cruise);
+    if (subCur) drawSubject(subCur, subK, Vy - 2, cruise);
     for (const [i, w] of zw) { const tz = ZONES[i].tint; if (tz) { cx.globalAlpha = w; rect(-10, 0, W + 20, Vy, tz); cx.globalAlpha = 1; } }
     for (const [i, w] of zw) drawProps(i, w, Vy, cruise);
 
@@ -253,7 +322,7 @@ const Scene = (() => {
     }
 
     // exhaust, dust, boost flames, speed streaks
-    const iw = v.img.width * sc, ih = v.img.height * sc, hover = (v.hover || 0) + (v.hover ? Math.sin(t * 3) * 1.5 : 0);
+    const iw = v.img.width * sc, ih = v.img.height * sc, flying = alt > 6, hover = alt + (flying ? Math.sin(t * 2.2) * 2 : 0);
     const vy0 = Vy + 13 - v.foot * sc - hover; // body top so wheels sit in the road
     emitAcc += dt * (calm ? 12 : 45);
     const boosting = target - dist > 30;
@@ -262,8 +331,7 @@ const Scene = (() => {
       const rx = Vx - iw / 2, ey = vy0 + ih * .7;
       if (v.exhaust === 'rocket' || boosting) { const c = boosting ? ['#a8e6ff', '#ffffff', '#ffd23f', '#ff9f1c'][rnd() * 4 | 0] : ['#ffb703', '#ff9f1c', '#e63946'][rnd() * 3 | 0]; P(rx + 2, ey + (rnd() - .5) * 6, -60 - rnd() * 80 - boostV * .3, (rnd() - .5) * 14, .35, c, 2); }
       if (v.exhaust === 'jet') P(rx + 4, vy0 + ih * .5, -50 - boostV * .3, 0, .7, '#ffffff', 1);
-      if (!v.exhaust || v.wheels.length) P(rx + 4, Vy + 12, -base - boostV * .2 - rnd() * 20, -rnd() * 10, .5, stalled > 0 ? '#4a4e69' : '#9a9aa8', 1 + (rnd() * 2 | 0), -8);
-      if (v.hover) P(Vx + (rnd() - .5) * iw * .6, Vy + 12, (rnd() - .5) * 20, -rnd() * 6, .4, '#a8e6ff', 1);
+      if (!flying) P(rx + 4, Vy + 12, -base - boostV * .2 - rnd() * 20, -rnd() * 10, .5, stalled > 0 ? '#4a4e69' : '#9a9aa8', 1 + (rnd() * 2 | 0), -8);
     }
     if (boosting && !calm) for (let i = 0; i < 2; i++) P(W + 5, Vy - rnd() * Vy * .9, -500 - rnd() * 300, 0, .6, 'rgba(255,255,255,.75)', 1, 0, 2);
     for (let i = parts.length - 1; i >= 0; i--) {
@@ -276,11 +344,11 @@ const Scene = (() => {
 
     // vehicle: body bobs on suspension, wheels stay planted and spin
     const s = sc * (1 + pop * .45), bw = Math.round(v.img.width * s), bh = Math.round(v.img.height * s);
-    const bob = stalled > 0 ? Math.round(Math.sin(t * 40)) : Math.round(Math.sin(t * (14 + shown * 2)) * .6);
+    const bob = flying ? 0 : stalled > 0 ? Math.round(Math.sin(t * 40)) : Math.round(Math.sin(t * (14 + shown * 2)) * .6);
     const bx = Math.round(Vx - bw / 2), by = Math.round(Vy + 13 - v.foot * s - hover + bob - pop * 6);
-    rect(Vx - iw / 2 + 4, Vy + 13, iw - 8, 2, 'rgba(0,0,0,.35)');
+    const shw = Math.max(6, (iw - 8) * (1 - alt / 90)); rect(Vx - shw / 2, Vy + 13, shw, 2, `rgba(0,0,0,${.35 - alt / 250})`); // shadow shrinks as it climbs
     cx.drawImage(v.img, bx, by, bw, bh);
-    for (const [wx, wy, wr] of v.wheels) wheel(bx + (wx + 1) * s, by + (wy + 1) * s - bob, wr, wheelA, Math.round(s));
+    if (alt < 10) for (const [wx, wy, wr] of v.wheels) wheel(bx + (wx + 1) * s, by + (wy + 1) * s - bob, wr, wheelA, Math.round(s));
     // floating "+1.10 km"
     cx.textAlign = 'center'; cx.font = '700 11px Silkscreen, monospace';
     for (let i = texts.length - 1; i >= 0; i--) {
@@ -313,9 +381,10 @@ const Scene = (() => {
   requestAnimationFrame(frame);
 
   Object.defineProperty(api, 'dist', { get: () => target }); // a real getter (Object.assign would freeze the value)
+  Object.defineProperty(api, 'subject', { get: () => subCur, set: id => { id = SUBJ[id] ? id : null; if (id !== subCur) { subPrev = subCur; subCur = id; subK = subPrev ? 0 : 1; } } });
   return Object.assign(api, {
     fmt, name,
-    reset(d = 0) { dist = target = d; shown = tierAt(d); pop = tens = lunge = slide = stalled = 0; parts.length = texts.length = 0; },
+    reset(d = 0) { dist = target = d; shown = tierAt(d); alt = Math.min(VEH[shown].fly || 0, Vy * .4); pop = tens = lunge = slide = stalled = 0; parts.length = texts.length = 0; },
     boost(m) {
       target += m; shakeP = Math.max(shakeP, 2); flash = Math.max(flash, .2); flashCol = '255,240,180';
       texts.push({ txt: '+' + fmt(m), x: Vx + 10, y: Vy - 40, life: 1.4, col: '#ffd23f' });
