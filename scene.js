@@ -356,6 +356,221 @@ const Scene = (() => {
           else { rect(x + 4, ry - 30, 2, 30, '#59607a'); rect(x + 4, ry - 30, 8, 2, '#59607a'); rect(x + 10, ry - 29, 4, 2, '#fff3a3'); cx.globalAlpha *= .25; disc(x + 12, ry - 26, 6, '#ffe9a8'); cx.globalAlpha /= .25; }
         } },
     ],
+    biologi: [
+      { at: 0, ms: 'Dunia Sel', en: 'Cell World', top: '#a9dcd6', bot: '#f6d9e4', noSky: true,
+        far(hy, sc) { // drifting animal cells: membrane, cytoplasm, nucleus, mitochondria
+          for (let k = 0; k < 6; k++) { const x = ((k * 137 - sc * .05 + t * 4) % (W + 120) + W + 120) % (W + 120) - 60, y = 20 + (k * 41) % Math.max(30, hy - 70), r = 14 + (k * 7) % 12;
+            disc(x, y, r + 1, fogc('#e88aa8', .45)); disc(x, y, r, fogc('#f7c7d4', .4)); disc(x - 3, y - 2, Math.round(r * .38), fogc('#9b5fc0', .3)); disc(x - 4, y - 3, 2, fogc('#5a2f80', .3));
+            for (const [dx, dy] of [[r * .45, r * .3], [-r * .2, r * .5]]) { rect(x + dx - 3, y + dy - 1, 6, 3, fogc('#e07a3a', .35)); rect(x + dx - 2, y + dy, 4, 1, fogc('#ffb37a', .35)); } }
+        },
+        mid(hy, sc) { // plant cells: wall, chloroplasts, big vacuole
+          eachX(300, sc * .38, 130, x => { for (let c = 0; c < 3; c++) { const cx0 = x + c * 40, y0 = hy - 46 + (c % 2) * 6;
+            rect(cx0, y0, 38, 40, '#4f9a3a'); rect(cx0 + 3, y0 + 3, 32, 34, '#c8eab0'); rect(cx0 + 8, y0 + 8, 20, 18, '#e8f6ff'); rect(cx0 + 8, y0 + 8, 20, 1, '#ffffff');
+            for (let k = 0; k < 6; k++) { const a = k * 1.05 + t * .4 + c; disc(cx0 + 19 + Math.cos(a) * 14, y0 + 20 + Math.sin(a) * 15, 2, '#2f8a3e'); }
+            disc(cx0 + 29, y0 + 30, 3, '#8a5ac0'); } });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .5) { for (const [dx, dy] of [[0, 0], [9, -4], [4, -9]]) { disc(x + 6 + dx, ry - 6 + dy, 5, '#c0283a'); disc(x + 6 + dx, ry - 6 + dy, 2, '#8a1a28'); rect(x + 3 + dx, ry - 9 + dy, 3, 1, '#ff6b7a'); } } // red blood cells
+          else { const w = Math.sin(t * 3 + p.k * 9); for (let k = 0; k < 12; k++) rect(x + 4 + k, ry - 10 + Math.round(Math.sin(k * .6 + t * 4) * 1.5), 1, 4, k % 2 ? '#6fbf73' : '#4f9a52'); rect(x + 16, ry - 9 + w, 5, 1, '#4f9a52'); } // bacterium with flagellum
+        } },
+      { at: 2000, ms: 'Hutan Hujan Tropika', en: 'Tropical Rainforest', top: '#78c0d6', bot: '#dff2c8',
+        far(hy, sc) {
+          for (const [f, amp, off, col] of [[.06, 14, 40, '#6e9a74'], [.12, 12, 26, '#4f8058'], [.2, 10, 12, '#3a6a44']]) for (let x = 0; x < W; x += 2) { const wx = x + sc * f, y = hy - off - Math.abs(Math.sin(wx * .045)) * amp - Math.abs(Math.sin(wx * .11 + 1)) * amp * .5; rect(x, y, 2, hy - y, fogc(col, off / 90)); rect(x, y, 2, 1, fogc(lite(col, .3), off / 90)); }
+          for (let k = 0; k < 2; k++) { const bx = ((t * 18 + k * 230 - sc * .05) % (W + 60) + W + 60) % (W + 60) - 30, by = 24 + k * 18 + Math.sin(t * 2 + k) * 4, f = Math.sin(t * 8 + k) > 0; // hornbills
+            rect(bx, by, 10, 4, '#1b1b22'); rect(bx + 10, by, 5, 3, '#ffcc29'); rect(bx + 11, by - 1, 3, 1, '#e63946'); rect(bx + 2, by + (f ? -4 : 3), 7, f ? 4 : 2, '#1b1b22'); rect(bx - 3, by + 1, 3, 2, '#f4f4f0'); }
+        },
+        mid(hy, sc) { // tualang: buttress roots, pale trunk, broad crown
+          eachX(320, sc * .38, 120, x => { const tx = x + 50;
+            for (const s of [-1, 1]) for (let k = 0; k < 14; k++) rect(tx + s * (6 + k * .9), hy - 14 + k, 3, 14 - k, '#b8a68a');
+            blk(tx - 6, hy - 110, 12, 110, '#cdbb9a');
+            for (const [dx, dy, r, c] of [[-28, -112, 18, '#2f7a3e'], [28, -114, 18, '#2f7a3e'], [0, -124, 22, '#3a8a48'], [-14, -118, 14, '#4f9a52'], [16, -120, 12, '#5aac5e']]) disc(tx + dx, hy + dy, r, c);
+            for (let k = 0; k < 4; k++) line(tx - 20 + k * 12, hy - 104, tx - 21 + k * 12 + Math.sin(t + k) * 2, hy - 70 + k * 6, '#3f8a46');
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .3) { for (let k = 0; k < 5; k++) { const a = k * 1.256 - 1.57; disc(x + 10 + Math.cos(a) * 6, ry - 4 + Math.sin(a) * 3, 4, '#b8282f'); } disc(x + 10, ry - 4, 3, '#4a1a1a'); for (const [dx, dy] of [[4, -6], [15, -5], [9, -1]]) rect(x + dx, ry + dy, 1, 1, '#ffd0d0'); } // rafflesia
+          else if (p.k < .6) { rect(x + 8, ry - 16, 1, 16, '#3f7a2e'); for (let k = 0; k < 8; k++) rect(x + 9, ry - 16 + k, 5, 1, '#5aa040'); for (let k = 0; k < 8; k++) rect(x + 3, ry - 12 + k, 5, 1, '#5aa040'); blk(x + 12, ry - 9, 5, 8, '#8aa84a'); rect(x + 12, ry - 10, 6, 2, '#b06a3a'); } // fern + pitcher plant
+          else { for (const s of [-1, 1]) for (let k = 0; k < 9; k++) rect(x + 10 + s * k, ry - 18 + k * k / 6, 1, 2, k % 2 ? '#2f8a4e' : '#3fae62'); rect(x + 9, ry - 18, 2, 18, '#5c4033'); }
+        } },
+      { at: 5000, ms: 'Paya Bakau', en: 'Mangrove Swamp', top: '#69b0d6', bot: '#f0e2b8',
+        far(hy, sc) {
+          rect(0, hy - 24, W, 24, fogc('#4f8fa8', .2)); for (let i = 0; i < 30; i++) { const x = ((i * 59 - sc * .15 + Math.sin(t + i) * 2) % W + W) % W; rect(x, hy - 22 + (i * 7) % 20, 3, 1, '#cfe9f2'); }
+          ridgeFill(hy - 22, sc, .08, 10, 0, fogc('#3f6e4a', .4), .02);
+          rect(0, hy - 4, W, 4, '#7a6a52'); dith(0, hy - 5, W, 2, '#6a5a44');
+        },
+        mid(hy, sc) { // mangroves standing on arched prop roots
+          eachX(260, sc * .38, 140, x => { for (let k = 0; k < 3; k++) { const tx = x + 20 + k * 45, base = hy - 2, top = base - 24 - k * 4;
+            for (let r = -3; r <= 3; r++) { const ex = tx + r * 6; for (let s = 0; s <= 10; s++) { const u = s / 10; rect(tx + (ex - tx) * u, top + 10 + (base - top - 10) * u - Math.sin(u * Math.PI) * 4, 2, 1, '#6a4a30'); } }
+            rect(tx - 1, top - 6, 3, 18, '#5a3e28');
+            for (const [dx, dy, r] of [[-10, -10, 10], [10, -10, 10], [0, -16, 12]]) disc(tx + dx, top + dy, r, k % 2 ? '#2f6e3a' : '#3a7a44');
+            for (let l = 0; l < 3; l++) rect(tx - 6 + l * 6, top - 2 + ((t * 30 + l * 7) % 18), 1, 3, '#7aa840'); } }); // falling propagules
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .5) { const c = Math.sin(t * 3 + p.k * 8) > .6; blk(x + 6, ry - 5, 9, 5, '#c0583a'); rect(x + 15, ry - (c ? 9 : 7), 5, 4, '#e6503a'); rect(x + 7, ry - 7, 1, 2, '#1b1b22'); rect(x + 12, ry - 7, 1, 2, '#1b1b22'); for (let k = 0; k < 3; k++) rect(x + 5 + k * 4, ry - 1, 1, 1, '#8a3a28'); } // fiddler crab
+          else { const hop = Math.max(0, Math.sin(t * 2 + p.k * 6)) * 5; blk(x + 6, ry - 5 - hop, 12, 4, '#7a7a5a'); disc(x + 8, ry - 6 - hop, 2, '#9a9a72'); rect(x + 8, ry - 7 - hop, 1, 1, '#1b1b22'); rect(x + 14, ry - 7 - hop, 3, 2, '#5a6a8a'); } // mudskipper
+        } },
+      { at: 8000, ms: 'Terumbu Karang', en: 'Coral Reef', top: '#0f4f86', bot: '#4fb6cf', noSky: true,
+        far(hy, sc) { // underwater: light shafts, distant reef
+          cx.globalAlpha *= .18; for (let k = 0; k < 5; k++) { const x0 = ((k * 97 - sc * .03) % W + W) % W; cx.fillStyle = '#e8fbff'; cx.beginPath(); cx.moveTo(x0, 0); cx.lineTo(x0 + 14, 0); cx.lineTo(x0 + 40, hy); cx.lineTo(x0 + 22, hy); cx.fill(); } cx.globalAlpha /= .18;
+          ridgeFill(hy, sc, .1, 8, 10, fogc('#2a6a7a', .4), .03);
+          for (let k = 0; k < 14; k++) { const age = (t * .3 + k / 14) % 1, x = ((k * 53 - sc * .1) % W + W) % W; disc(x, hy - age * hy, 1, 'rgba(220,250,255,.7)'); } // bubbles
+        },
+        mid(hy, sc) {
+          eachX(280, sc * .38, 150, x => {
+            for (const [bx, h, c] of [[10, 34, '#ff6b8a'], [60, 26, '#ffb347'], [100, 40, '#b07cff']]) { const b = hy - 2; rect(x + bx, b - h, 3, h, c); for (let k = 0; k < 4; k++) { const by = b - h + 6 + k * 7, s = k % 2 ? 1 : -1; for (let l = 0; l < 7; l++) rect(x + bx + s * l, by - l, 2, 2, lite(c, .1)); } } // branching coral
+            disc(x + 38, hy - 8, 10, '#e0a060'); for (let k = -8; k < 9; k += 3) rect(x + 30, hy - 8 + k * .6, 16, 1, '#c07a40'); // brain coral
+            for (let k = 0; k < 5; k++) { const fx = x + ((t * 25 + k * 13) % 160), fy = hy - 50 - k * 4 + Math.sin(t * 3 + k) * 2; rect(fx, fy, 5, 3, '#ffd23f'); rect(fx - 2, fy, 2, 3, '#ffb000'); rect(fx + 4, fy, 1, 1, '#1b1b22'); } // fish school
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .5) { for (let k = 0; k < 7; k++) { const a = (k - 3) * .25 + Math.sin(t * 2 + k) * .15; line(x + 10, ry - 2, x + 10 + Math.sin(a) * 10, ry - 2 - Math.cos(a) * 10, '#ff8fb0'); } const cf = Math.sin(t * 2 + p.k * 5) * 4; rect(x + 8 + cf, ry - 14, 6, 4, '#ff7a1a'); rect(x + 10 + cf, ry - 14, 1, 4, '#ffffff'); rect(x + 13 + cf, ry - 13, 1, 1, '#1b1b22'); } // anemone + clownfish
+          else for (let k = 0; k < 3; k++) for (let i = 0; i < 18; i++) rect(x + 4 + k * 6 + Math.round(Math.sin(i * .35 + t * 2 + k) * 2), ry - i, 2, 1, k % 2 ? '#3a9a5a' : '#2f7a46'); // kelp
+        } },
+      { at: 10500, ms: 'Tubuh Manusia', en: 'Human Body', top: '#3a0c1c', bot: '#a8384a', noSky: true,
+        far(hy, sc) { // blood vessel walls, cells streaming past
+          rect(0, 6, W, 8, '#6a1a2a'); rect(0, hy - 14, W, 8, '#6a1a2a'); dith(0, 14, W, 2, '#8a2a3a');
+          for (let k = 0; k < 18; k++) { const x = ((k * 71 - t * 40 - sc * .2) % (W + 20) + W + 20) % (W + 20) - 10, y = 22 + (k * 23) % Math.max(20, hy - 44); disc(x, y, 4, '#d8303f'); disc(x, y, 1, '#9a1a28'); }
+        },
+        mid(hy, sc) { // DNA double helix, slowly turning
+          eachX(200, sc * .38, 200, x => { for (let k = 0; k < 40; k++) { const px = x + k * 5, a = k * .35 + t * 1.5, y1 = hy - 60 + Math.sin(a) * 22, y2 = hy - 60 - Math.sin(a) * 22, front = Math.cos(a) > 0;
+            if (k % 2 === 0) for (let yy = Math.min(y1, y2); yy < Math.max(y1, y2); yy += 2) rect(px, yy, 2, 1, ['#ffd23f', '#5ad0ff', '#ff6bcb', '#8be08e'][k / 2 % 4]);
+            disc(px, y1, front ? 3 : 2, front ? '#f4f4f0' : '#c9a0b0'); disc(px, y2, front ? 2 : 3, front ? '#c9a0b0' : '#f4f4f0'); } });
+        },
+        props(ry, sc, p, x) { // neurons firing
+          const glow = .5 + .5 * Math.sin(t * 5 + p.k * 7); disc(x + 10, ry - 10, 4, mix('#8a5ac0', '#ffd23f', glow));
+          for (let k = 0; k < 5; k++) { const a = k * 1.25; line(x + 10, ry - 10, x + 10 + Math.cos(a) * 10, ry - 10 + Math.sin(a) * 8, '#b08ad8'); } rect(x + 10, ry - 6, 1, 6, '#b08ad8');
+        } },
+    ],
+    kimia: [
+      { at: 0, ms: 'Zaman Alkimia', en: 'Age of Alchemy', top: '#40336a', bot: '#e8a878', dusk: true,
+        far(hy, sc) { eachX(0, sc * .1, 220, x => { for (const [tx, w, h] of [[20, 18, 70], [70, 26, 50], [140, 16, 86]]) { rect(x + tx, hy - h, w, h, fogc('#3a2e52', .3)); tri(x + tx + w / 2, hy - h, 16, w + 6, fogc('#2c2240', .3)); if ((tx + Math.floor(t)) % 3) rect(x + tx + w / 2 - 1, hy - h + 12, 3, 4, '#ffcc6a'); } }); ridgeFill(hy, sc, .25, 6, 4, '#3a3048', .03); },
+        mid(hy, sc) { eachX(300, sc * .38, 110, x => { // alchemist's stone workshop with an alembic
+          blk(x, hy - 40, 70, 40, '#8a7a6a'); for (let k = 0; k < 70; k += 10) rect(x + k, hy - 40 + (k / 10 % 2) * 10, 1, 40, '#6a5a4a'); rect(x + 26, hy - 22, 16, 20, '#2a1e16'); rect(x + 30, hy - 18, 8, 6, '#ffb347');
+          disc(x + 90, hy - 14, 10, '#9fd0e8'); disc(x + 90, hy - 12, 7, '#6fe08a'); rect(x + 88, hy - 34, 4, 12, '#9fd0e8'); line(x + 90, hy - 34, x + 108, hy - 26, '#9fd0e8', 2); disc(x + 110, hy - 8, 6, '#9fd0e8');
+          for (let k = 0; k < 3; k++) { const age = (t * .8 + k / 3) % 1; disc(x + 90 + Math.sin(age * 6) * 2, hy - 20 - age * 20, 1 + (age * 2 | 0), mix('#6fe08a', HZ, age)); } }); },
+        props(ry, sc, p, x) {
+          if (p.k < .45) { disc(x + 10, ry - 7, 8, '#2b2d42'); rect(x + 2, ry - 12, 16, 3, '#3a3d52'); const b = Math.sin(t * 6 + p.k * 9) > 0; disc(x + 7, ry - 13 - (b ? 2 : 0), 2, '#8be08e'); disc(x + 13, ry - 13 - (b ? 0 : 2), 2, '#6fe08a'); rect(x + 4, ry - 1, 3, 1, '#ff9f1c'); rect(x + 13, ry - 1, 3, 1, '#ff9f1c'); } // cauldron
+          else { for (const [dx, c] of [[2, '#ff6b8a'], [10, '#5ad0ff']]) { rect(x + dx + 2, ry - 14, 2, 4, '#cfe8f5'); tri(x + dx + 3, ry, 10, 8, c); } rect(x + 19, ry - 8, 2, 8, '#f4f1e8'); const f = Math.sin(t * 12) > 0; rect(x + 19, ry - 10 - (f ? 1 : 0), 2, 2, '#ffcc29'); } // flasks + candle
+        } },
+      { at: 2000, ms: 'Makmal Sekolah', en: 'School Lab', top: '#bfe0f2', bot: '#f4f6f8',
+        far(hy, sc) { eachX(0, sc * .12, 240, x => { // periodic table on the wall
+          const cols = ['#ff8a8a', '#ffc46b', '#9fe07a', '#7ac8ff', '#c49cff'];
+          for (let r = 0; r < 7; r++) for (let c = 0; c < 18; c++) { if (r === 0 && c > 0 && c < 17) continue; if ((r === 1 || r === 2) && c > 1 && c < 12) continue; rect(x + 10 + c * 11, hy - 100 + r * 11, 10, 10, fogc(cols[c < 2 ? 0 : c < 12 ? 1 : c < 16 ? 2 : c < 17 ? 3 : 4], .35)); } }); rect(0, hy - 6, W, 6, '#8a99ac'); },
+        mid(hy, sc) { eachX(300, sc * .38, 130, x => { // bench with conical flask, beaker, burette on retort stand
+          blk(x, hy - 22, 120, 6, '#5a4a3a'); rect(x + 4, hy - 16, 4, 16, '#3a2e24'); rect(x + 112, hy - 16, 4, 16, '#3a2e24');
+          tri(x + 22, hy - 22, 18, 20, '#d8f0ff'); for (let k = 0; k < 8; k++) rect(x + 22 - (10 - k * 1.1), hy - 23 - k, (10 - k * 1.1) * 2, 1, '#ff6bcb'); rect(x + 20, hy - 46, 4, 8, '#d8f0ff');
+          rect(x + 48, hy - 40, 18, 18, '#d8f0ff'); rect(x + 49, hy - 32, 16, 9, '#5ad0ff'); rect(x + 48, hy - 40, 1, 18, '#ffffff');
+          rect(x + 90, hy - 80, 2, 58, '#59607a'); rect(x + 84, hy - 24, 16, 2, '#59607a'); rect(x + 92, hy - 72, 10, 2, '#59607a'); rect(x + 100, hy - 78, 3, 40, '#e8f4ff'); rect(x + 100, hy - 60, 3, 22, '#ffe08a');
+          const dr = (t * 1.5) % 1; rect(x + 101, hy - 36 + dr * 10, 1, 2, '#ffe08a'); }); },
+        props(ry, sc, p, x) {
+          if (p.k < .5) { blk(x + 7, ry - 12, 6, 12, '#8d99ae'); rect(x + 5, ry - 2, 10, 2, '#59607a'); const f = Math.sin(t * 15 + p.k * 7); tri(x + 10, ry - 12, 7 + (f > 0 ? 1 : 0), 5, '#4a8aff'); rect(x + 9, ry - 16, 2, 3, '#a8e6ff'); } // Bunsen burner
+          else { rect(x + 2, ry - 6, 18, 2, '#8a6a45'); for (let k = 0; k < 4; k++) { rect(x + 4 + k * 4, ry - 14, 3, 12, '#e8f4ff'); rect(x + 4 + k * 4, ry - 8, 3, 6, ['#ff6b8a', '#8be08e', '#ffd23f', '#5ad0ff'][k]); } } // test-tube rack
+        } },
+      { at: 5000, ms: 'Industri Kimia', en: 'Chemical Industry', top: '#8aa4c2', bot: '#f2c89a',
+        far(hy, sc) { eachX(0, sc * .12, 260, x => { // distillation columns, flare stack
+          for (const [tx, h, w] of [[30, 90, 12], [60, 70, 10], [86, 100, 14]]) { blk(x + tx, hy - h, w, h, fogc('#7a8aa0', .3)); for (let k = hy - h + 10; k < hy; k += 14) rect(x + tx - 2, k, w + 4, 2, fogc('#5a6a80', .3)); }
+          rect(x + 180, hy - 110, 4, 110, fogc('#6a7a90', .3)); const f = Math.sin(t * 10) * 2; tri(x + 182, hy - 110, 10 + f, 8, '#ffb347'); tri(x + 182, hy - 112, 5 + f, 4, '#fff3a3'); }); ridgeFill(hy, sc, .25, 4, 4, '#6a7a8a', .03); },
+        mid(hy, sc) { eachX(300, sc * .38, 150, x => { // Haber process plant: spheres, pipes, valves
+          for (const [dx, r] of [[24, 18], [70, 14]]) { disc(x + dx, hy - r - 6, r, '#e8ecf1'); disc(x + dx - r / 3, hy - r - 6 - r / 3, r / 3, '#ffffff'); rect(x + dx - r + 2, hy - 8, 3, 8, '#8d99ae'); rect(x + dx + r - 5, hy - 8, 3, 8, '#8d99ae'); }
+          blk(x + 96, hy - 46, 40, 46, '#c0c8d4'); rect(x + 100, hy - 40, 32, 6, '#2b2d42'); rect(x + 102, hy - 39, 28, 4, '#8be08e');
+          rect(x + 40, hy - 30, 60, 3, '#59607a'); rect(x + 6, hy - 40, 3, 34, '#59607a'); disc(x + 56, hy - 29, 3, '#e63946'); }); },
+        props(ry, sc, p, x) {
+          if (p.k < .6) { blk(x + 4, ry - 14, 12, 14, '#2a5aa8'); for (let k = 0; k < 3; k++) rect(x + 4, ry - 12 + k * 5, 12, 1, '#1d3a6a'); rect(x + 7, ry - 9, 6, 4, '#ffcc29'); tri(x + 10, ry - 6, 3, 4, '#1b1b22'); } // drum with hazard label
+          else { rect(x + 2, ry - 10, 20, 3, '#8d99ae'); rect(x + 10, ry - 16, 3, 6, '#8d99ae'); rect(x + 7, ry - 18, 9, 2, '#e63946'); } // valve
+        } },
+      { at: 8000, ms: 'Elektrokimia', en: 'Electrochemistry', top: '#16203e', bot: '#4a6aa6', night: true,
+        far(hy, sc) { eachX(0, sc * .12, 200, x => { for (const [tx, h] of [[20, 70], [70, 90], [130, 60]]) { blk(x + tx, hy - h, 22, h, fogc('#3a4a70', .25)); rect(x + tx, hy - h, 22, 12, fogc('#c9a040', .2)); rect(x + tx + 8, hy - h - 6, 6, 6, fogc('#8d99ae', .25)); } }); // giant cells
+          if (((t * .7) % 3) < .15) { let lx = W * .7, ly = 0; for (let k = 0; k < 8; k++) { const nx = lx + (rnd() - .5) * 16, ny = ly + hy / 9; line(lx, ly, nx, ny, '#e8f4ff', 2); lx = nx; ly = ny; } } },
+        mid(hy, sc) { eachX(300, sc * .38, 140, x => { // electrolysis: tank, two electrodes, bubbles, wires to a battery
+          rect(x, hy - 40, 80, 40, 'rgba(160,220,255,.35)'); rect(x, hy - 40, 2, 40, '#cfe8f5'); rect(x + 78, hy - 40, 2, 40, '#cfe8f5'); rect(x, hy - 2, 80, 2, '#cfe8f5'); rect(x + 2, hy - 28, 76, 26, 'rgba(90,180,255,.45)');
+          rect(x + 18, hy - 52, 6, 46, '#8d99ae'); rect(x + 56, hy - 52, 6, 46, '#c97a3a');
+          for (let k = 0; k < 10; k++) { const age = (t * .9 + k / 10) % 1; disc(x + 21 + (k % 3 - 1) * 2, hy - 6 - age * 22, 1, '#e8f8ff'); disc(x + 59 + (k % 3 - 1) * 2, hy - 6 - age * 22, 1, '#e8f8ff'); }
+          rect(x + 20, hy - 64, 2, 12, '#e63946'); rect(x + 58, hy - 64, 2, 12, '#1b1b22'); rect(x + 20, hy - 64, 100, 2, '#e63946'); rect(x + 58, hy - 70, 70, 2, '#1b1b22');
+          blk(x + 110, hy - 40, 22, 40, '#2b2d42'); rect(x + 110, hy - 40, 22, 10, '#ffcc29'); rect(x + 117, hy - 44, 8, 4, '#c9d1dc'); }); },
+        props(ry, sc, p, x) { const on = Math.sin(t * 3 + p.k * 6) > 0; rect(x + 9, ry - 14, 2, 14, '#59607a'); disc(x + 10, ry - 18, 4, on ? '#fff3a3' : '#4a4e69'); if (on) { cx.globalAlpha *= .3; disc(x + 10, ry - 18, 8, '#ffe9a8'); cx.globalAlpha /= .3; } } },
+      { at: 10500, ms: 'Polimer & Bahan', en: 'Polymers & Materials', top: '#241640', bot: '#e86aa8', night: true,
+        far(hy, sc) { // graphene lattice
+          const o = (sc * .05) % 24; for (let r = 0; r < hy / 14; r++) for (let c = -1; c < W / 24 + 1; c++) { const x = c * 24 - o + (r % 2) * 12, y = r * 14; line(x, y, x + 12, y + 7, 'rgba(200,170,255,.25)'); line(x + 12, y + 7, x + 24, y, 'rgba(200,170,255,.25)'); line(x + 12, y + 7, x + 12, y + 21, 'rgba(200,170,255,.18)'); } },
+        mid(hy, sc) { eachX(260, sc * .38, 180, x => { // polymer chain + benzene ring
+          for (let k = 0; k < 22; k++) { const px = x + k * 7, py = hy - 50 + Math.sin(k * .7 + t * 2) * 10; disc(px, py, 3, k % 3 ? '#5a5a6a' : '#f4f4f0'); if (k) line(px - 7, hy - 50 + Math.sin((k - 1) * .7 + t * 2) * 10, px, py, '#9a9ab0'); }
+          for (let k = 0; k < 6; k++) { const a = k * 1.047 + t * .5, b = (k + 1) * 1.047 + t * .5; line(x + 150 + Math.cos(a) * 14, hy - 30 + Math.sin(a) * 14, x + 150 + Math.cos(b) * 14, hy - 30 + Math.sin(b) * 14, '#f4f4f0', 2); disc(x + 150 + Math.cos(a) * 14, hy - 30 + Math.sin(a) * 14, 3, '#5a5a6a'); }
+          disc(x + 150, hy - 30, 6, 'rgba(255,210,63,.5)'); }); },
+        props(ry, sc, p, x) { const c = ['#7ad8ff', '#ff8ad8', '#b08aff'][(p.k * 3) | 0]; tri(x + 10, ry, 16, 10, c); tri(x + 10, ry - 16, 6, 10, lite(c, .4)); rect(x + 6, ry - 10, 1, 4, '#ffffff'); } }, // crystals
+    ],
+    fizik: [
+      { at: 0, ms: 'Mekanik Newton', en: "Newton's Mechanics", top: '#86c4ec', bot: '#f6e8b6',
+        far(hy, sc) { ridgeFill(hy, sc, .08, 16, 26, fogc('#7aa87a', .4), .012); ridgeFill(hy, sc, .18, 10, 10, '#6a9a4a', .02, '#8aba5a'); },
+        mid(hy, sc) { eachX(300, sc * .38, 140, x => { // apple tree with apples falling at g
+          rect(x + 40, hy - 50, 8, 50, '#6a4a2a'); for (const [dx, dy, r] of [[-16, -54, 18], [20, -56, 18], [4, -70, 20]]) disc(x + 44 + dx, hy + dy, r, '#3a8a3a');
+          for (const [dx, dy] of [[-20, -50], [10, -66], [26, -48], [0, -44]]) disc(x + 44 + dx, hy + dy, 2, '#e63946');
+          const ph = (t * .6) % 1, fy = hy - 44 + 40 * ph * ph; disc(x + 60, fy, 3, '#e63946'); rect(x + 60, fy - 4, 1, 2, '#5c4033'); // s = ½gt²
+          rect(x + 90, hy - 60, 2, 60, '#59607a'); rect(x + 80, hy - 60, 22, 2, '#59607a'); const a = Math.sin(t * 2.2) * .6; line(x + 91, hy - 58, x + 91 + Math.sin(a) * 30, hy - 58 + Math.cos(a) * 30, '#c9d1dc'); disc(x + 91 + Math.sin(a) * 30, hy - 58 + Math.cos(a) * 30, 4, '#ffd23f'); }); }, // pendulum
+        props(ry, sc, p, x) {
+          if (p.k < .5) { for (let k = 0; k < 20; k++) rect(x + k, ry - k * .6, 1, k * .6, '#b08a5a'); const u = (t * .5 + p.k) % 1; disc(x + 18 - u * 16, ry - 12 + u * 10, 2, '#e63946'); } // ball on an inclined plane
+          else { rect(x + 10, ry - 22, 2, 22, '#59607a'); disc(x + 11, ry - 22, 3, '#8d99ae'); const h = Math.sin(t * 2 + p.k * 5) * 4; line(x + 8, ry - 22, x + 8, ry - 12 + h, '#c9d1dc'); rect(x + 5, ry - 12 + h, 6, 5, '#e63946'); line(x + 14, ry - 22, x + 14, ry - 8 - h, '#c9d1dc'); rect(x + 12, ry - 8 - h, 5, 4, '#3a86ff'); } // pulley
+        } },
+      { at: 2000, ms: 'Gelombang', en: 'Waves', top: '#4f9ed8', bot: '#d6f0ff',
+        far(hy, sc) { rect(0, hy - 34, W, 34, fogc('#2f7fc0', .15)); for (let x = 0; x < W; x++) { const y1 = hy - 30 + Math.sin(x * .08 - t * 3) * 3, y2 = hy - 20 + Math.sin(x * .05 + t * 2) * 2; rect(x, y1, 1, 1, '#e8f8ff'); rect(x, y2, 1, 1, '#bfe2ff'); } },
+        mid(hy, sc) { eachX(300, sc * .38, 140, x => { // ripple tank: two sources interfering
+          rect(x, hy - 50, 120, 48, '#1f5f8f'); rect(x, hy - 50, 120, 2, '#8fc6ee');
+          for (let yy = 0; yy < 46; yy += 2) for (let xx = 0; xx < 120; xx += 2) { const d1 = Math.hypot(xx - 30, yy), d2 = Math.hypot(xx - 90, yy), v = Math.sin(d1 * .5 - t * 5) + Math.sin(d2 * .5 - t * 5); if (v > 1.2) rect(x + xx, hy - 48 + yy, 2, 2, '#bfe9ff'); else if (v < -1.2) rect(x + xx, hy - 48 + yy, 2, 2, '#16466e'); }
+          rect(x + 29, hy - 52, 3, 4, '#ffd23f'); rect(x + 89, hy - 52, 3, 4, '#ffd23f'); }); },
+        props(ry, sc, p, x) { const b = Math.sin(t * 2.5 + p.k * 7) * 2; blk(x + 6, ry - 10 + b, 9, 10, '#e63946'); rect(x + 6, ry - 6 + b, 9, 2, '#f4f4f0'); rect(x + 10, ry - 16 + b, 1, 6, '#59607a'); if ((t + p.k) % 1 < .5) rect(x + 9, ry - 18 + b, 3, 2, '#ffd23f'); } }, // buoy
+      { at: 5000, ms: 'Elektrik & Magnet', en: 'Electricity & Magnetism', top: '#3a4a8a', bot: '#ffb27a', dusk: true,
+        far(hy, sc) { SUBJ.fizik(hy, sc); },
+        mid(hy, sc) { eachX(320, sc * .38, 90, x => { // Tesla coil with arcs
+          blk(x + 20, hy - 70, 10, 70, '#8a5a3a'); for (let k = hy - 68; k < hy; k += 2) rect(x + 20, k, 10, 1, '#c97a3a'); disc(x + 25, hy - 76, 10, '#c9d1dc'); disc(x + 22, hy - 79, 3, '#ffffff');
+          if (!calm) for (let a = 0; a < 3; a++) { let lx = x + 25, ly = hy - 76; const dir = rnd() * 6.28; for (let k = 0; k < 6; k++) { const nx = lx + Math.cos(dir) * 5 + (rnd() - .5) * 6, ny = ly + Math.sin(dir) * 5 + (rnd() - .5) * 6; line(lx, ly, nx, ny, '#d8b8ff'); lx = nx; ly = ny; } } }); },
+        props(ry, sc, p, x) { if (p.k < .5) { blk(x + 2, ry - 8, 18, 8, '#e63946'); rect(x + 11, ry - 8, 9, 8, '#3a86ff'); rect(x + 2, ry - 8, 18, 1, '#ffffff'); } else { rect(x + 4, ry - 30, 2, 30, '#59607a'); rect(x + 4, ry - 30, 8, 2, '#59607a'); rect(x + 10, ry - 29, 4, 2, '#fff3a3'); } } },
+      { at: 8000, ms: 'Cahaya & Optik', en: 'Light & Optics', top: '#10183a', bot: '#5a3a7a', night: true,
+        far(hy, sc) { eachX(60, sc * .1, 200, x => { // prism splitting white light into a spectrum
+          line(x - 60, hy - 90, x + 40, hy - 70, '#f4f4f0', 2); tri(x + 50, hy - 50, 36, 40, 'rgba(200,230,255,.5)');
+          ['#ff4d5e', '#ff9f1c', '#ffd23f', '#8be08e', '#5ad0ff', '#3a6aff', '#b07cff'].forEach((c, k) => line(x + 58, hy - 70, x + 220, hy - 80 + k * 6, c, 2)); }); },
+        mid(hy, sc) { eachX(320, sc * .38, 80, x => { // lighthouse with sweeping beam
+          for (let k = 0; k < 70; k++) rect(x + 20 + k * .1, hy - k, 20 - k * .2, 1, (k / 10 | 0) % 2 ? '#e63946' : '#f4f4f0');
+          rect(x + 22, hy - 84, 16, 14, '#2b2d42'); rect(x + 24, hy - 82, 12, 10, '#fff3a3'); tri(x + 30, hy - 84, 8, 20, '#e63946');
+          const a = Math.sin(t * 1.2) * .5; cx.globalAlpha *= .25; cx.fillStyle = '#fff3a3'; cx.beginPath(); cx.moveTo(x + 30, hy - 77); cx.lineTo(x + 30 + Math.cos(a) * 200, hy - 77 + Math.sin(a) * 200 - 20); cx.lineTo(x + 30 + Math.cos(a) * 200, hy - 77 + Math.sin(a) * 200 + 20); cx.fill(); cx.globalAlpha /= .25; }); },
+        props(ry, sc, p, x) { rect(x + 9, ry - 6, 2, 6, '#59607a'); disc(x + 10, ry - 14, 7, '#a8e6ff'); disc(x + 10, ry - 14, 5, '#d8f4ff'); rect(x + 7, ry - 17, 2, 2, '#ffffff'); } }, // lens on stand
+      { at: 10500, ms: 'Angkasa & Kuantum', en: 'Space & Quantum', top: '#04051a', bot: '#1c2250', night: true, noSky: true,
+        far(hy, sc) { disc(W * .2, hy * .35, 14, '#e9c46a'); rect(W * .2 - 22, hy * .35 - 1, 44, 2, '#f4e3b2'); disc(W * .55, hy * .2, 6, '#c0583a'); disc(W * .55 - 2, hy * .2 - 2, 2, '#e88a6a');
+          cx.globalAlpha *= .15; disc(W * .8, hy * .4, 40, '#b07cff'); disc(W * .75, hy * .45, 30, '#5ad0ff'); cx.globalAlpha /= .15; },
+        mid(hy, sc) { eachX(300, sc * .38, 120, x => { // Bohr atom: nucleus and orbiting electrons
+          const cx0 = x + 60, cy0 = hy - 56; for (let k = 0; k < 3; k++) for (let a = 0; a < 6.28; a += .08) rect(cx0 + Math.cos(a) * (18 + k * 12), cy0 + Math.sin(a) * (8 + k * 6), 1, 1, 'rgba(168,230,255,.5)');
+          for (const [dx, dy, c] of [[-2, -2, '#e63946'], [2, 0, '#8d99ae'], [-1, 2, '#e63946'], [2, -3, '#8d99ae']]) disc(cx0 + dx, cy0 + dy, 3, c);
+          for (let k = 0; k < 3; k++) { const a = t * (2.5 - k * .6) + k * 2; disc(cx0 + Math.cos(a) * (18 + k * 12), cy0 + Math.sin(a) * (8 + k * 6), 2, '#5ad0ff'); } }); },
+        props(ry, sc, p, x) { rect(x + 9, ry - 10, 3, 10, '#8d99ae'); for (let k = -10; k <= 10; k++) rect(x + 10 + k, ry - 16 - Math.round(k * k / 12) - k * .3, 1, 2, '#eef1f5'); if ((t * 1.5 + p.k) % 2 < 1) rect(x + 16, ry - 26, 2, 2, '#ff4d5e'); } }, // radio dish
+    ],
+    sains: [
+      { at: 0, ms: 'Ladang & Tanaman', en: 'Farm & Crops', top: '#86c8ec', bot: '#f6eab6',
+        far(hy, sc) { for (let k = 0; k < 4; k++) for (let x = 0; x < W; x++) { const y = hy - 40 + k * 9 + Math.sin((x + sc * (.08 + k * .04)) * .02 + k) * 3; rect(x, y, 1, 9, fogc(k % 2 ? '#8ac04a' : '#a6d45a', .4 - k * .08)); if (x % 6 === 0) rect(x, y, 1, 2, fogc('#c6e88a', .3)); } }, // padi terraces
+        mid(hy, sc) { eachX(300, sc * .38, 110, x => { // greenhouse
+          rect(x, hy - 34, 90, 34, 'rgba(200,240,255,.45)'); for (let k = 0; k <= 90; k += 15) rect(x + k, hy - 34, 2, 34, '#e8f4ff'); for (let k = 0; k < 16; k++) rect(x + k * 2.8, hy - 34 - k, 90 - k * 5.6, 1, 'rgba(220,245,255,.5)');
+          for (let k = 0; k < 6; k++) { rect(x + 8 + k * 14, hy - 10, 2, 8, '#3f7a2e'); disc(x + 9 + k * 14, hy - 12, 3, '#5aa040'); } }); },
+        props(ry, sc, p, x) { if (p.k < .4) { rect(x + 9, ry - 26, 2, 26, '#8a6a45'); rect(x + 2, ry - 20, 16, 2, '#8a6a45'); disc(x + 10, ry - 28, 3, '#e9c46a'); rect(x + 6, ry - 32, 8, 2, '#c97a3a'); rect(x + 6, ry - 18, 8, 6, '#e63946'); } // scarecrow
+          else for (let k = 0; k < 4; k++) { rect(x + 3 + k * 5, ry - 10, 1, 10, '#5aa040'); disc(x + 3 + k * 5, ry - 11, 2, k % 2 ? '#e9c46a' : '#ffd23f'); } } }, // padi stalks
+      { at: 2500, ms: 'Kesihatan', en: 'Health', top: '#9ad4ee', bot: '#f2f8fb',
+        far(hy, sc) { eachX(0, sc * .12, 240, x => { for (let bx = 0; bx < 220; bx += 30) { const h = 30 + (bx * 7) % 40; rect(x + bx, hy - h, 26, h, fogc('#b8c8d8', .3)); for (let wy = hy - h + 4; wy < hy - 2; wy += 6) rect(x + bx + 4, wy, 18, 2, fogc('#e8f4ff', .3)); } }); },
+        mid(hy, sc) { eachX(300, sc * .38, 140, x => { // clinic with green cross, ambulance
+          blk(x, hy - 50, 90, 50, '#f4f6f8'); for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) rect(x + 8 + c * 16, hy - 44 + r * 14, 10, 8, '#7ac8ff');
+          rect(x + 36, hy - 66, 18, 16, '#f4f6f8'); rect(x + 43, hy - 64, 4, 12, '#2a9d5a'); rect(x + 39, hy - 60, 12, 4, '#2a9d5a');
+          const ax = x + 100; blk(ax, hy - 18, 34, 14, '#f4f6f8'); rect(ax + 24, hy - 16, 9, 6, '#7ac8ff'); rect(ax + 8, hy - 15, 8, 2, '#e63946'); rect(ax + 11, hy - 18, 2, 8, '#e63946'); disc(ax + 7, hy - 3, 3, '#1b1b22'); disc(ax + 27, hy - 3, 3, '#1b1b22'); if ((t * 3) % 2 < 1) rect(ax + 14, hy - 21, 5, 3, '#3a86ff'); }); },
+        props(ry, sc, p, x) { if (p.k < .5) { blk(x + 4, ry - 16, 12, 16, '#e8ecf1'); rect(x + 4, ry - 16, 12, 4, '#2a9d5a'); rect(x + 9, ry - 11, 2, 6, '#e63946'); rect(x + 7, ry - 9, 6, 2, '#e63946'); } // first-aid kit
+          else { const h = Math.sin(t * 6 + p.k * 4); rect(x + 2, ry - 8, 18, 1, '#2b2d42'); for (let k = 0; k < 18; k++) { const y = k === 8 ? -6 * h : k === 9 ? 5 * h : 0; rect(x + 2 + k, ry - 12 + y, 1, 1, '#8be08e'); } } } }, // heartbeat monitor line
+      { at: 5000, ms: 'Teknologi Hijau', en: 'Green Technology', top: '#78c0e8', bot: '#e6f6d0',
+        far(hy, sc) { SUBJ.fizik(hy, sc); },
+        mid(hy, sc) { eachX(300, sc * .38, 150, x => { // solar farm
+          for (let k = 0; k < 5; k++) { const px = x + k * 26; rect(px + 10, hy - 14, 2, 14, '#59607a'); for (let r = 0; r < 8; r++) rect(px + r * .6, hy - 24 + r, 22, 1, r % 2 ? '#1d3a8a' : '#2a5ab8'); rect(px, hy - 24, 22, 1, '#a8c8ff'); }
+          blk(x + 136, hy - 22, 10, 22, '#2a9d5a'); rect(x + 138, hy - 18, 6, 4, (t * 2) % 2 < 1 ? '#8be08e' : '#2f6e3a'); }); }, // EV charger
+        props(ry, sc, p, x) { if (p.k < .5) { for (let k = 0; k < 3; k++) blk(x + 2 + k * 7, ry - 10, 6, 10, ['#3a86ff', '#ffd23f', '#e63946'][k]); rect(x + 2, ry - 12, 20, 2, '#2a9d5a'); } // recycling bins
+          else { rect(x + 9, ry - 16, 2, 16, '#5c4033'); disc(x + 10, ry - 20, 6, '#3fae62'); disc(x + 8, ry - 22, 2, '#6fcf72'); } } },
+      { at: 8000, ms: 'Angkasa Lepas', en: 'Outer Space', top: '#05061a', bot: '#26306e', night: true, noSky: true,
+        far(hy, sc) { disc(W * .25, hy * .3, 12, '#e9c46a'); rect(W * .25 - 20, hy * .3 - 1, 40, 2, '#f4e3b2'); disc(W * .6, hy * .22, 18, '#d8dde6'); for (const [dx, dy, r] of [[-6, -4, 3], [5, 3, 4], [-2, 7, 2]]) disc(W * .6 + dx, hy * .22 + dy, r, '#aab2c0'); },
+        mid(hy, sc) { eachX(300, sc * .38, 120, x => { // rocket on the pad, ISS overhead
+          const RH = Math.min(90, hy * .55); // scale to the sky so the rocket never leaves the screen
+          for (let y = hy - RH - 10; y < hy; y += 6) rect(x, y, 12, 1, '#59607a'); rect(x, hy - RH - 10, 1, RH + 10, '#7c86a6'); blk(x + 20, hy - RH, 14, RH, '#e9edf3'); tri(x + 27, hy - RH, 14, 14, '#e63946'); rect(x + 16, hy - 20, 22, 6, '#e63946');
+          const ix = x + 70 + Math.sin(t * .3) * 20, iy = Math.max(14, hy * .2); rect(ix, iy, 30, 3, '#c9d1dc'); rect(ix - 8, iy - 4, 6, 11, '#2a5ab8'); rect(ix + 32, iy - 4, 6, 11, '#2a5ab8'); rect(ix + 12, iy - 3, 6, 9, '#e8ecf1'); }); },
+        props(ry, sc, p, x) { rect(x + 2, ry - 14, 16, 14, '#cfd6e0'); rect(x + 2, ry - 14, 16, 2, '#ffffff'); if ((t * 2 + p.k * 3) % 2 < 1) rect(x + 9, ry - 17, 2, 2, '#ff4d5e'); } },
+    ],
   };
 
   function drawProps(z, a, ry, sc) { // roadside objects, full speed
@@ -446,13 +661,14 @@ const Scene = (() => {
     const night = zw.reduce((s, [i, w]) => s + (Z[i].night ? w : 0), 0), dusk = zw.reduce((s, [i, w]) => s + (Z[i].dusk ? w : 0), 0);
     if (night > 0) for (const s of stars) eachX(s.x, cruise * .01, 2, x => { cx.globalAlpha = night * (.4 + .6 * Math.abs(Math.sin(t * 2 + s.b * 9))); rect(x, s.y * (Vy - 40), s.b > .85 ? 2 : 1, s.b > .85 ? 2 : 1, '#ffffff'); });
     cx.globalAlpha = 1;
-    // sun / moon with glow
+    // sun / moon with glow (hidden where there is no sky: inside a cell, underwater, inside the body)
+    const skyA = zw.reduce((a, [i, w]) => a + (Z[i].noSky ? 0 : w), 0); cx.globalAlpha = skyA;
     const sunX = W * .78, sunY = Vy * (.25 + dusk * .45), sunC = night > .5 ? '#f1efe4' : dusk > .3 ? '#ffb46b' : '#fff1a8';
     const sg = cx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 46); sg.addColorStop(0, sunC + 'cc'); sg.addColorStop(1, sunC + '00');
     cx.fillStyle = sg; cx.fillRect(sunX - 50, sunY - 50, 100, 100);
     for (let dy = -10; dy <= 10; dy++) { const w2 = Math.round(Math.sqrt(100 - dy * dy)); rect(sunX - w2, sunY + dy, w2 * 2, 1, dy < -4 ? mix(sunC, '#ffffff', .4) : sunC); }
     // clouds
-    for (const c of clouds) eachX(c.x, cruise * c.f + t * 3, c.s.width, x => { cx.globalAlpha = 1 - night * .7; cx.drawImage(c.s, x, Math.round(8 + c.y * (Vy * .5))); });
+    for (const c of clouds) eachX(c.x, cruise * c.f + t * 3, c.s.width, x => { cx.globalAlpha = (1 - night * .7) * skyA; cx.drawImage(c.s, x, Math.round(8 + c.y * (Vy * .5))); });
     cx.globalAlpha = 1;
     // far + props, cross-faded between zones
     for (const [i, w] of zw) { const z = Z[i]; if (z.far) { cx.globalAlpha = w; z.far(Vy - 2, cruise); if (z.mid) { z.mid(Vy - 2, cruise); z.mid(Vy - 2, cruise + 840); /* twice per tile so a landmark is usually on screen */ } cx.globalAlpha = 1; } else drawFar(i, w, Vy - 2, cruise); }

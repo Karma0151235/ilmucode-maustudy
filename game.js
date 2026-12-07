@@ -162,6 +162,8 @@ function top() {
 const GEAR = ['....XXXX....', '....XXXX....', '.XX.XXXX.XX.', '.XXXXXXXXXX.', '..XXXXXXXX..', 'XXXXX..XXXXX', 'XXXXX..XXXXX', '..XXXXXXXX..', '.XXXXXXXXXX.', '.XX.XXXX.XX.', '....XXXX....', '....XXXX....'];
 const PERSON = ['....XXXX....', '...XXXXXX...', '...XXXXXX...', '...XXXXXX...', '....XXXX....', '............', '..XXXXXXXX..', '.XXXXXXXXXX.', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX'];
 const HOME = ['.....XX.....', '....XXXX....', '...XXXXXX...', '..XXXXXXXX..', '.XXXXXXXXXX.', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '.XXXX..XXXX.', '.XXXX..XXXX.', '.XXXX..XXXX.', '.XXXX..XXXX.', '.XXXXXXXXXX.'];
+const CROSS = ['XX........XX', 'XXX......XXX', '.XXX....XXX.', '..XXX..XXX..', '...XXXXXX...', '....XXXX....', '....XXXX....', '...XXXXXX...', '..XXX..XXX..', '.XXX....XXX.', 'XXX......XXX', 'XX........XX'];
+const CHECK = ['............', '..........XX', '.........XXX', '........XXX.', '.......XXX..', 'XX....XXX...', 'XXX..XXX....', '.XXXXXX.....', '..XXXX......', '...XX.......', '............', '............'];
 const HELP = ['...XXXXXX...', '..XXXXXXXX..', '.XXX....XXX.', '.XXX....XXX.', '........XXX.', '......XXXX..', '.....XXXX...', '.....XXX....', '.....XXX....', '............', '.....XXX....', '.....XXX....'];
 const pix = rows => `<svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor">${rows.flatMap((r, y) => [...r].map((c, x) => c === 'X' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '')).join('')}</svg>`;
 const shake = el => { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); };
@@ -285,7 +287,7 @@ function paperHtml(q, anim) {
   const s = q.source, seed = s.kind === 'seed';
   const kind = s.kind === 'spm' ? 'SPM' : L('PERCUBAAN', 'TRIAL');
   const label = seed ? side(s.note) : `${kind} ${s.year} · ${s.school || L('Kertas negeri', 'State paper')} · ${s.state || L('Kebangsaan', 'National')}${s.paper ? ' · ' + s.paper : ''}${s.no ? ' · S' + s.no : ''}`;
-  const lines = seed ? ['MAUSTUDY', 'KSSM', L('Silibus', 'Syllabus'), L('Bukan kertas SPM', 'Not an exam paper'), '']
+  const lines = seed ? ['MAUSTUDY', 'KSSM', L('Silibus', 'Syllabus'), L('Contoh Soalan', 'Sample Question'), '']
     : [kind, s.year, s.school || L('Kertas negeri', 'State paper'), s.state || L('Kebangsaan', 'National'), [s.paper, s.no && 'S' + s.no].filter(Boolean).join(' · ')];
   return `<figure class="paper${anim ? ' drop' : ''}${seed ? ' seed' : ''}" title="${esc(label)}" aria-label="${L('Sumber', 'Source')}: ${esc(label)}">
     <div class="sheet"><i class="clip"></i>
@@ -354,7 +356,7 @@ function runRace(mode, qs) {
   const res = [];
   let i = 0, pts = 0, streak = 0, T = 10, timeLeft = () => 0, phase = 'ask', hint = '', verdict = null, adv = null, picked = null, anim = false;
   // The verdict takes the input's place (typed) or sits right under the options (MCQ): one line, no jump.
-  const vdHtml = () => `<div class="verdict ${verdict.ok ? 'ok' : 'bad'}" id="vd"><span class="vi" aria-hidden="true">${verdict.ok ? '✓' : '✗'}</span><b class="vt">${verdict.title}</b>${verdict.pen ? `<span class="vpen">${verdict.pen}</span>` : ''}${verdict.html ? `<span class="vh">${verdict.html}</span>` : ''}</div>`;
+  const vdHtml = () => `<div class="verdict ${verdict.ok ? 'ok' : 'bad'}" id="vd"><span class="vi" aria-hidden="true">${pix(verdict.ok ? CHECK : CROSS)}</span><b class="vt">${verdict.title}</b>${verdict.pen ? `<span class="vpen">${verdict.pen}</span>` : ''}${verdict.html ? `<span class="vh">${verdict.html}</span>` : ''}</div>`;
   function draw() {
     redraw = draw; top();
     const q = qs[i], sub = SUB[q.subject], v = side(q), done = phase !== 'ask';
@@ -481,7 +483,7 @@ function runExam(qs) {
           ${v.lead ? `<p class="dim">${v.lead}</p>` : ''}
           <p class="def">${esc(v.q)}</p>
           ${optsHtml(v.o, v.a, done ? picked : null)}
-          ${done ? `<div class="verdict ${picked === v.a ? 'ok' : 'bad'}" id="vd"><span class="vi" aria-hidden="true">${picked === v.a ? '✓' : '✗'}</span><b class="vt">${picked === v.a ? L('BETUL!', 'CORRECT!') : picked < 0 ? L('MASA TAMAT', 'TIME UP') : L('SALAH', 'WRONG')}</b>${picked === v.a ? '<span class="vpen">+1.00 km</span>' : ''}<span class="vh">${esc(v.why || v.o[v.a])}</span></div>${adv.html()}` : ''}
+          ${done ? `<div class="verdict ${picked === v.a ? 'ok' : 'bad'}" id="vd"><span class="vi" aria-hidden="true">${pix(picked === v.a ? CHECK : CROSS)}</span><b class="vt">${picked === v.a ? L('BETUL!', 'CORRECT!') : picked < 0 ? L('MASA TAMAT', 'TIME UP') : L('SALAH', 'WRONG')}</b>${picked === v.a ? '<span class="vpen">+1.00 km</span>' : ''}<span class="vh">${esc(v.why || v.o[v.a])}</span></div>${adv.html()}` : ''}
         </div>${paperHtml(it.q, anim)}</div></section>`;
     anim = false;
     $('#quit').onclick = home;

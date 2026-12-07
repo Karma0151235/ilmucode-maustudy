@@ -120,8 +120,8 @@ button,input,textarea{font:inherit;font-size:17px}
 .verdict{--c:var(--ok);display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:52px;margin-top:10px;padding:0 14px 0 0;color:var(--c);
   background:linear-gradient(90deg,color-mix(in srgb,var(--c) 18%,transparent),color-mix(in srgb,var(--c) 6%,transparent));box-shadow:inset 0 0 0 2px var(--c),0 4px 0 var(--ink)}
 .verdict.bad{--c:var(--red)}
-.verdict{display:grid;grid-template-columns:48px auto auto minmax(0,1fr);column-gap:12px}.verdict .vi{grid-row:1/span 2}
-@media (max-width:560px){.verdict{row-gap:2px;padding:6px 10px 6px 0}.verdict .vh{grid-column:2/-1;font-size:15px}}
+.verdict{display:grid;grid-template-columns:48px auto auto minmax(0,1fr);column-gap:12px;align-items:center}.verdict .vi svg{width:20px;height:20px}
+@media (max-width:560px){.verdict{row-gap:2px;padding-right:10px}.verdict .vi{grid-row:1/span 2}.verdict .vt{padding-top:6px}.verdict .vh{grid-column:2/-1;font-size:15px;padding-bottom:6px}}
 .verdict .vi{align-self:stretch;display:grid;place-items:center;width:48px;font:700 24px Silkscreen,monospace;color:var(--ink);background:var(--c)}
 .verdict .vt{font:700 16px Silkscreen,monospace;letter-spacing:.1em}
 .verdict .vpen{font:700 13px Silkscreen,monospace;padding:3px 8px;color:var(--ink);background:var(--c)}

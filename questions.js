@@ -15,6 +15,8 @@
     const bad = why => { warn(`question ${raw && raw.id}: ${why}`); return null; };
     if (!raw || typeof raw !== 'object' || !raw.id) return bad('missing id');
     if (!TYPES.includes(raw.type)) return bad(`unknown type ${raw.type}`);
+    // A 'term' whose prompt has a ___ blank is really fill-in-the-blank (generated questions sometimes mix them up).
+    if (raw.type === 'term' && raw.lang && raw.lang.ms && (String(raw.lang.ms.prompt).match(/_{3,}/g) || []).length === 1) raw = { ...raw, type: 'fill' };
     const difficulty = DIFFICULTY[raw.difficulty] ? raw.difficulty : (warn(`question ${raw.id}: difficulty "${raw.difficulty}" -> medium`), 'medium');
     const side = v => {
       if (!v || typeof v.prompt !== 'string' || !v.prompt.trim() || typeof v.answer !== 'string' || !v.answer.trim()) return null;
