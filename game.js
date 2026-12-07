@@ -330,6 +330,8 @@ function runRace(mode, qs) {
   stop(); home.fresh = true; calmScene(0); sky('play');
   const res = [];
   let i = 0, pts = 0, streak = 0, T = 10, timeLeft = () => 0, phase = 'ask', hint = '', verdict = null, adv = null, picked = null, anim = false;
+  // The verdict takes the input's place (typed) or sits right under the options (MCQ): one line, no jump.
+  const vdHtml = () => `<div class="verdict ${verdict.ok ? 'ok' : 'bad'}" id="vd"><span class="vi" aria-hidden="true">${verdict.ok ? '✓' : '✗'}</span><b class="vt">${verdict.title}</b><span class="vh">${verdict.html}</span></div>`;
   function draw() {
     redraw = draw; top();
     const q = qs[i], sub = SUB[q.subject], v = side(q), done = phase !== 'ask';
@@ -340,10 +342,10 @@ function runRace(mode, qs) {
           ${S.lang === 'en' && !q.en ? '<p class="dim">This subject is in BM only. Answer in BM.</p>' : ''}
           <p class="qtype">${L(...TYPE_NAME[q.type])}</p>
           <p class="def">${promptHtml(q, done)}</p>
-          ${typed(q) ? `<form class="ans" id="f"><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${q.type === 'fill' ? L('Isi tempat kosong…', 'Fill the blank…') : L('Taip istilah…', 'Type the term…')}" aria-label="${L('Jawapan', 'Answer')}" ${done ? 'disabled' : ''}>${done ? '' : `<button class="btn">${L('Hantar', 'Go')}</button><button type="button" class="btn ghost" id="skip">${L('Lepas', 'Skip')}</button>`}</form>`
+          ${verdict && typed(q) ? vdHtml() : typed(q) ? `<form class="ans" id="f"><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${q.type === 'fill' ? L('Isi tempat kosong…', 'Fill the blank…') : L('Taip istilah…', 'Type the term…')}" aria-label="${L('Jawapan', 'Answer')}" ${done ? 'disabled' : ''}>${done ? '' : `<button class="btn">${L('Hantar', 'Go')}</button><button type="button" class="btn ghost" id="skip">${L('Lepas', 'Skip')}</button>`}</form>`
             : optsHtml(v.options, q.answerIndex, done ? picked : null)}
           <div class="fb hint" id="fb" aria-live="polite">${hint}</div>
-          ${verdict ? `<div class="verdict ${verdict.ok ? 'ok' : 'bad'}" id="vd"><b>${verdict.title}</b><p>${verdict.html}</p></div>${adv.html()}` : ''}
+          ${verdict ? `${typed(q) ? '' : vdHtml()}${adv.html()}` : ''}
         </div>${paperHtml(q, anim)}</div></section>`;
     anim = false;
     $('#quit').onclick = home;
@@ -455,7 +457,7 @@ function runExam(qs) {
           ${v.lead ? `<p class="dim">${v.lead}</p>` : ''}
           <p class="def">${esc(v.q)}</p>
           ${optsHtml(v.o, v.a, done ? picked : null)}
-          ${done ? `<div class="verdict ${picked === v.a ? 'ok' : 'bad'}" id="vd"><b>${picked === v.a ? L('BETUL!', 'CORRECT!') : picked < 0 ? L('MASA TAMAT', 'TIME UP') : L('SALAH', 'WRONG')}</b><p>${esc(v.why || v.o[v.a])}</p></div>${adv.html()}` : ''}
+          ${done ? `<div class="verdict ${picked === v.a ? 'ok' : 'bad'}" id="vd"><span class="vi" aria-hidden="true">${picked === v.a ? '✓' : '✗'}</span><b class="vt">${picked === v.a ? L('BETUL!', 'CORRECT!') : picked < 0 ? L('MASA TAMAT', 'TIME UP') : L('SALAH', 'WRONG')}</b><span class="vh">${esc(v.why || v.o[v.a])}</span></div>${adv.html()}` : ''}
         </div>${paperHtml(it.q, anim)}</div></section>`;
     anim = false;
     $('#quit').onclick = home;
