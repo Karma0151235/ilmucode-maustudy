@@ -133,6 +133,7 @@ function setCount(left, on, T = 10) {
   const c = $('#cd'); if (!c) return;
   const n = Math.max(0, Math.ceil(left));
   c.classList.toggle('off', !on); c.classList.toggle('hot', on && left <= 2);
+  c.style.setProperty('--p', Math.max(0, Math.min(1, left / T))); // drains the stopwatch ring
   if (c.textContent !== String(n)) { c.textContent = n; if (on) tw(g => g.fromTo(c, { scale: 1.35 }, { scale: 1, duration: .35, ease: 'back.out(3)' })); }
 }
 
@@ -280,13 +281,22 @@ function paperHtml(q, anim) {
     <figcaption>${L('SUMBER', 'SOURCE')}</figcaption></figure>`;
 }
 
+// ---------- Summary header shared by race and test: big number, stat tiles, one square per question ----------
+function sumHead({ big, bigLabel, tiles, results, note = '' }) {
+  const veh = Scene.VEH[Scene.tierAt(Math.max(0, tiles.dist || 0))];
+  return `<div class="sumtop"><div class="bigd"><small>${bigLabel}</small><p class="score" id="sc">${big}</p></div>
+    <div class="tiles">${tiles.list.map(([k, v, img]) => `<div class="tile">${img ? `<img class="px" src="${img}" alt="">` : ''}<small>${k}</small><b>${v}</b></div>`).join('')}</div></div>
+    <div class="qstrip" aria-label="${L('Keputusan setiap soalan', 'Result for each question')}">${results.map((ok, k) => `<i class="${ok ? 'ok' : 'bad'}" title="${k + 1}: ${ok ? '✓' : '✗'}"></i>`).join('')}</div>${note}`;
+}
+const vehImg = m => Scene.VEH[Scene.tierAt(m)].img.toDataURL();
+
 // ---------- After-match tutor: ilmu explains each missed question ----------
 // One request per language per summary; the answer is cached so redraws (e.g. BM/EN toggle) don't re-ask.
 function tutor(missed) {
   const cache = {};
   const fallback = r => { // the explanation we already have, used offline or if ilmu skips one
     const v = side(r.q);
-    return r.q.type === 'mcq' ? (v.explain || v.answer) : r.q.type === 'fill' ? v.prompt.replace(/_{3,}/, v.answer) : `${v.answer}: ${v.prompt}`;
+    return r.q.type === 'mcq' ? (v.explain || '') : ''; // term/fill: the card already shows the question and answer
   };
   const item = r => {
     const v = side(r.q);
@@ -305,12 +315,12 @@ function tutor(missed) {
     if (out.error) {
       console.warn('[ilmu] explain failed', out.error);
       $('#tutornote').innerHTML = `${L('Ilmu tidak dapat dihubungi.', 'Could not reach ilmu.')} <button class="btn ghost small" id="retry">${L('Cuba lagi', 'Retry')}</button>`;
-      box.querySelectorAll('[data-tx]').forEach((el, k) => el.textContent = fallback(missed[k]));
+      box.querySelectorAll('[data-tx]').forEach((el, k) => { el.textContent = fallback(missed[k]); el.className = el.textContent ? 'tx' : 'tx none'; });
       $('#retry').onclick = () => { delete cache[lang]; $('#tutornote').textContent = ''; box.querySelectorAll('[data-tx]').forEach(el => { el.className = 'tx wait'; el.textContent = L('Ilmu sedang menulis…', 'ilmu is writing…'); }); fill(); };
       return;
     }
     const by = Object.fromEntries((out.explanations || []).map(e => [e.id, e]));
-    box.querySelectorAll('[data-tx]').forEach((el, k) => { const e = by[missed[k].q.id]; el.className = 'tx'; el.innerHTML = e ? fmt(e) : esc(fallback(missed[k])); });
+    box.querySelectorAll('[data-tx]').forEach((el, k) => { const e = by[missed[k].q.id]; el.innerHTML = e ? fmt(e) : esc(fallback(missed[k])); el.className = el.innerHTML ? 'tx' : 'tx none'; });
     $('#tutornote').textContent = out.offline ? L('Ilmu belum disambung: nota asas daripada bank soalan.', 'ilmu is not connected yet: basic notes from the question bank.') : '';
   }
   return {
@@ -318,7 +328,7 @@ function tutor(missed) {
       ${missed.length ? `<ul class="list tutor" id="tutor">${missed.map(r => { const v = side(r.q); return `<li>
         <div class="tsrc">${esc(r.q.source.kind === 'seed' ? side(r.q.source.label) : `${r.q.source.year} · ${r.q.source.school || r.q.source.state || 'SPM'}`)}</div>
         <p class="tq">${esc(r.prompt ?? v.prompt)}</p>
-        <p class="ta">${r.given ? `<span class="dim">${L('Jawapan anda', 'You said')}:</span> <s>${esc(r.given)}</s> · ` : ''}<span class="dim">${L('Betul', 'Correct')}:</span> <b>${esc(r.correct ?? v.answer)}</b></p>
+        <p class="ta">${r.given ? `<span class="chip bad">✗ ${esc(r.given)}</span>` : `<span class="chip none">${L('Tiada jawapan', 'No answer')}</span>`}<span class="chip ok">✓ ${esc(r.correct ?? v.answer)}</span></p>
         <p class="tx wait" data-tx>${L('Ilmu sedang menulis…', 'ilmu is writing…')}</p></li>`; }).join('')}</ul><p class="dim" id="tutornote" aria-live="polite"></p>`
       : `<ul class="list"><li>${L('Semua betul. Hebat!', 'All correct. Great work!')}</li></ul>`}`,
     fill,
@@ -409,8 +419,8 @@ function runRace(mode, qs) {
       redraw = sum; top();
       app.innerHTML = `<section class="panel"><div class="ph"><span>${record ? L('REKOD BARU!', 'NEW RECORD!') : L('TAMAT', 'FINISH')}</span><span>${res.length - missed.length}/${res.length} ${L('betul', 'correct')}</span></div>
         <div class="pb">
-        <p class="score" id="sc">${Scene.fmt(m)}</p>
-        <p>${L('Kenderaan', 'Ride')}: <b>${vehName(m)}</b> · +${pts} XP · ${rank(p.xp)}</p>
+        ${sumHead({ big: Scene.fmt(m), bigLabel: L('JARAK', 'DISTANCE'), results: res.map(r => r.right),
+          tiles: { dist: m, list: [[L('Betul', 'Correct'), `${res.length - missed.length}/${res.length}`], ['XP', `+${pts}`], [L('Kenderaan', 'Ride'), vehName(m), vehImg(m)], [L('Pangkat', 'Rank'), rank(p.xp)]] } })}
         ${mode === 'daily' ? `${first ? '' : `<p class="dim">${L('Markah harian sudah direkod; percubaan ini tidak dikira.', 'Today\'s score was already recorded; this run does not count.')}</p>`}
           <pre class="list" style="padding:10px;background:rgba(0,0,0,.3)">${esc(share)}</pre><button class="btn small" id="cp">${L('Salin keputusan', 'Copy result')}</button>` : ''}
         ${tut.html()}
@@ -490,8 +500,8 @@ function runExam(qs) {
     const sum = () => {
       redraw = sum; top();
       app.innerHTML = `<section class="panel"><div class="ph"><span>${L('KEPUTUSAN UJIAN', 'TEST RESULT')}</span><span>${right}/${qs.length} (${pct}%)</span></div><div class="pb">
-        <p class="score">${grade}</p>
-        <p>${Scene.fmt(m)} · ${vehName(m)} · +${right * 30} XP</p>
+        ${sumHead({ big: grade, bigLabel: L('GRED ANGGARAN', 'ESTIMATED GRADE'), results: log.map(r => r.right),
+          tiles: { dist: m, list: [[L('Betul', 'Correct'), `${right}/${qs.length}`], ['%', `${pct}%`], ['XP', `+${right * 30}`], [L('Kenderaan', 'Ride'), vehName(m), vehImg(m)]] } })}
         <p class="dim">${L('Gred anggaran sahaja. Sempadan gred SPM sebenar berbeza mengikut subjek dan tahun.', 'Estimated grade only. Real SPM grade boundaries vary by subject and year.')}</p>
         ${tut.html()}
         <div class="row"><button class="btn" id="again">${L('Ujian baru', 'New test')}</button><button class="btn ghost" id="menu">Menu</button></div></div></section>`;
@@ -676,13 +686,18 @@ function settings(focus) {
   const seg = (label, note, attr, opts) => `<div class="setrow"><div><b>${label}</b><small>${note}</small></div>
     <div class="seg2" role="group" aria-label="${label}">${opts.map(([v, txt, on]) => `<button class="${on ? 'on' : ''}" ${attr}="${v}" aria-pressed="${on}">${txt}</button>`).join('')}</div></div>`;
   const row = (key, label, note, opts, fmt = v => v + ' s') => seg(label, note, `data-key="${key}" data-v`, opts.map(v => [v, fmt(v), S.set[key] === v]));
+  // Ranges get a slider with a draggable knob; on/off gets a switch.
+  const slider = (key, label, note, min, max, unit = ' s') => `<div class="setrow"><div><b>${label}</b><small>${note}</small></div>
+    <label class="sld"><input type="range" min="${min}" max="${max}" step="1" value="${S.set[key]}" data-sld="${key}" aria-label="${label}" style="--f:${(S.set[key] - min) / (max - min)}"><output>${S.set[key]}${unit}</output></label></div>`;
+  const toggle = (label, note, id, on) => `<div class="setrow"><div><b>${label}</b><small>${note}</small></div>
+    <button class="tog ${on ? 'on' : ''}" id="${id}" role="switch" aria-checked="${on}" aria-label="${label}"><i></i><span>${on ? L('Buka', 'On') : L('Tutup', 'Off')}</span></button></div>`;
   const ids = Object.keys(S.profiles);
   app.innerHTML = `<div class="setgrid"><section class="panel"><div class="ph"><span>${L('TETAPAN', 'SETTINGS')}</span><span>${L('Disimpan automatik', 'Saved automatically')}</span></div><div class="pb">
-    ${seg(L('Bunyi', 'Sound'), L('Kesan bunyi', 'Sound effects'), 'data-mute', [[0, L('Buka', 'On'), !S.mute], [1, L('Tutup', 'Off'), S.mute]])}
+    ${toggle(L('Bunyi', 'Sound'), L('Kesan bunyi', 'Sound effects'), 'tmute', !S.mute)}
     ${seg(L('Tahap kesukaran', 'Difficulty'), L('Masa menjawab: Mudah 10 s · Sederhana 15 s · Sukar 20 s', 'Answer time: Easy 10 s · Medium 15 s · Hard 20 s'), 'data-diff', DIFFS.map(d => [d, diffName(d), S.diff === d]))}
-    ${row('next', L('Jeda sebelum soalan seterusnya', 'Gap before next question'), L('Selepas betul atau salah', 'After a right or wrong answer'), [2, 3, 5])}
-    ${row('party', L('Sumbu Parti Kelas', 'Parti Kelas fuse'), L('Sumbu rahsia: antara masa ini hingga 2×', 'Hidden fuse: between this and 2×'), [8, 10, 12, 15, 20])}
-    ${row('strict', L('Makin ketat setiap pusingan', 'Stricter each round'), L('Parti Kelas: sumbu 0.75 s lebih pendek setiap pusingan', 'Parti Kelas: fuse 0.75 s shorter each round'), [true, false], v => v ? L('Ya', 'On') : L('Tidak', 'Off'))}
+    ${slider('next', L('Jeda sebelum soalan seterusnya', 'Gap before next question'), L('Selepas betul atau salah', 'After a right or wrong answer'), 2, 6)}
+    ${slider('party', L('Sumbu Parti Kelas', 'Parti Kelas fuse'), L('Sumbu rahsia: antara masa ini hingga 2×', 'Hidden fuse: between this and 2×'), 8, 20)}
+    ${toggle(L('Makin ketat setiap pusingan', 'Stricter each round'), L('Parti Kelas: sumbu 0.75 s lebih pendek setiap pusingan', 'Parti Kelas: fuse 0.75 s shorter each round'), 'tstrict', S.set.strict)}
     <div class="row" style="margin-top:12px;justify-content:space-between"><button class="btn ghost small" id="reset">${L('Set semula masa', 'Reset timing')}</button><button class="btn" id="menu">${L('Siap', 'Done')}</button></div></div></section>
     <div class="setside"><section class="panel" id="howto"><div class="ph"><span>${L('CARA BERMAIN', 'HOW TO PLAY')}</span></div><div class="pb"><ol class="how">
       <li>${L('Pilih cikgu (subjek) dan bahasa BM atau EN.', 'Pick a cikgu (subject) and BM or EN.')}</li>
@@ -696,12 +711,14 @@ function settings(focus) {
     <ul class="list">${ids.map(id => { const p = S.profiles[id]; return `<li class="row" style="justify-content:space-between"><span><b>${esc(p.name)}</b> · ${rank(p.xp)} · ${p.xp} XP · ${L('Rekod', 'Best')} ${Scene.fmt(p.bestAlt)}</span><span class="row">${id === S.cur ? `<span class="dim">${L('Aktif', 'Active')}</span>` : `<button class="btn small" data-use="${id}">${L('Guna', 'Use')}</button>`}${ids.length > 1 ? `<button class="btn ghost small" data-del="${id}">${L('Padam', 'Delete')}</button>` : ''}</span></li>`; }).join('')}</ul>
     <form class="setup-row" id="nf"><input id="nn" maxlength="14" placeholder="${L('Nama profil baru', 'New profile name')}" aria-label="${L('Nama profil baru', 'New profile name')}"><button class="btn small">${L('Tambah', 'Add')}</button></form></div></section></div></div>`;
   if (focus === 'how') $('#howto').scrollIntoView({ block: 'nearest' });
-  app.querySelectorAll('[data-key]').forEach(b => b.onclick = () => {
-    const k = b.dataset.key; S.set[k] = k === 'strict' ? b.dataset.v === 'true' : +b.dataset.v;
-    applySettings(); save(); Sound.click(); settings();
+  app.querySelectorAll('[data-sld]').forEach(r => {
+    const min = +r.min, max = +r.max, out = r.nextElementSibling;
+    r.oninput = () => { r.style.setProperty('--f', (r.value - min) / (max - min)); out.textContent = r.value + ' s'; };
+    r.onchange = () => { S.set[r.dataset.sld] = +r.value; applySettings(); save(); Sound.click(); };
   });
+  $('#tstrict').onclick = () => { S.set.strict = !S.set.strict; save(); Sound.click(); settings(); };
+  $('#tmute').onclick = () => { S.mute = !S.mute; Sound.muted = S.mute; save(); Sound.click(); settings(); };
   app.querySelectorAll('[data-diff]').forEach(b => b.onclick = () => { S.diff = b.dataset.diff; save(); Sound.click(); settings(); });
-  app.querySelectorAll('[data-mute]').forEach(b => b.onclick = () => { S.mute = b.dataset.mute === '1'; Sound.muted = S.mute; save(); Sound.click(); settings(); });
   $('#reset').onclick = () => { S.set = { ...DEFAULT_SET }; S.diff = 'easy'; applySettings(); save(); settings(); };
   app.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { S.cur = b.dataset.use; save(); home.fresh = true; settings(); });
   app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {

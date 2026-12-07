@@ -476,9 +476,10 @@ const Scene = (() => {
     const boosting = target - dist > 30;
     while (emitAcc > 1) {
       emitAcc--;
-      const rx = Vx - iw / 2, ey = vy0 + ih * .7;
+      const tdy = flying && v.fly ? Math.sin(15 * Math.PI / 180 * Math.min(1, alt / (v.fly * .8))) * iw / 2 : 0; // tail drops when the nose is up
+      const rx = Vx - iw / 2, ey = vy0 + ih * .7 + tdy;
       if (v.exhaust === 'rocket' || boosting) { const c = boosting ? ['#a8e6ff', '#ffffff', '#ffd23f', '#ff9f1c'][rnd() * 4 | 0] : ['#ffb703', '#ff9f1c', '#e63946'][rnd() * 3 | 0]; P(rx + 2, ey + (rnd() - .5) * 6, -60 - rnd() * 80 - boostV * .3, (rnd() - .5) * 14, .35, c, 2); }
-      if (v.exhaust === 'jet') P(rx + 4, vy0 + ih * .5, -50 - boostV * .3, 0, .7, '#ffffff', 1);
+      if (v.exhaust === 'jet') P(rx + 4, vy0 + ih * .5 + tdy, -50 - boostV * .3, 0, .7, '#ffffff', 1);
       if (!flying) P(rx + 4, Vy + 12, -base - boostV * .2 - rnd() * 20, -rnd() * 10, .5, stalled > 0 ? '#4a4e69' : '#9a9aa8', 1 + (rnd() * 2 | 0), -8);
     }
     if (boosting && !calm) for (let i = 0; i < 2; i++) P(W + 5, Vy - rnd() * Vy * .9, -500 - rnd() * 300, 0, .6, 'rgba(255,255,255,.75)', 1, 0, 2);
@@ -495,7 +496,10 @@ const Scene = (() => {
     const bob = flying ? 0 : stalled > 0 ? Math.round(Math.sin(t * 40)) : Math.round(Math.sin(t * (14 + shown * 2)) * .6);
     const bx = Math.round(Vx - bw / 2), by = Math.round(Vy + 13 - v.foot * s - hover + bob - pop * 6);
     const shw = Math.max(6, (iw - 8) * (1 - alt / 90)); rect(Vx - shw / 2, Vy + 13, shw, 2, `rgba(0,0,0,${.35 - alt / 250})`); // shadow shrinks as it climbs
-    cx.drawImage(v.img, bx, by, bw, bh);
+    if (flying && v.fly) { // nose up ~15° once airborne, easing in with altitude
+      const tilt = -15 * Math.PI / 180 * Math.min(1, alt / (v.fly * .8));
+      cx.save(); cx.translate(bx + bw / 2, by + bh / 2); cx.rotate(tilt); cx.drawImage(v.img, -bw / 2, -bh / 2, bw, bh); cx.restore();
+    } else cx.drawImage(v.img, bx, by, bw, bh);
     if (alt < 10) for (const [wx, wy, wr] of v.wheels) wheel(bx + (wx + 1) * s, by + (wy + 1) * s - bob, wr, wheelA, Math.round(s));
     // floating "+1.10 km"
     cx.textAlign = 'center'; cx.font = '700 11px Silkscreen, monospace';
