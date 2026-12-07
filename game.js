@@ -163,8 +163,8 @@ function advancer(go) {
     const a = $('#adv'); if (!a) return;
     a.classList.toggle('paused', paused);
     a.querySelector('i').style.width = Math.max(0, left / NEXT * 100) + '%';
-    a.querySelector('[data-pause]').textContent = paused ? L('Teruskan', 'Resume') : L('Jeda', 'Pause');
-    a.querySelector('[data-next]').textContent = `${L('Seterusnya', 'Next')} · ${Math.ceil(left)}`;
+    const pb = a.querySelector('[data-pause]'); pb.textContent = paused ? '▶' : '❚❚'; pb.setAttribute('aria-label', paused ? L('Teruskan', 'Resume') : L('Jeda', 'Pause'));
+    a.querySelector('[data-next] span').textContent = paused ? L('Seterusnya', 'Next') : `${L('Seterusnya', 'Next')} · ${Math.ceil(left)}`;
   };
   const done = () => { clearInterval(tick); go(); };
   clearInterval(tick);
@@ -174,7 +174,7 @@ function advancer(go) {
     else if (e.key === 'Enter') { e.preventDefault(); done(); }
   };
   return {
-    html: () => `<div class="adv" id="adv"><div class="advbar"><i></i></div><button class="btn ghost small" data-pause></button><button class="btn small" data-next></button></div>`,
+    html: () => `<div class="adv" id="adv"><button class="btn ghost small pz" data-pause title="${L('Jeda (Space)', 'Pause (Space)')}"></button><button class="btn nextb" data-next title="Enter"><i></i><span></span> ▶</button></div>`,
     bind() { $('#adv [data-pause]').onclick = () => { paused = !paused; paint(); }; $('#adv [data-next]').onclick = done; paint(); document.activeElement?.blur(); },
   };
 }
@@ -241,7 +241,7 @@ function pickDaily() {
   const picked = shuffle(stable, rnd).map(id => byId.get(id)).filter(Boolean).slice(0, 7);
   return picked.length ? picked : shuffle(Q.slice().sort((a, b) => a.id < b.id ? -1 : 1), rnd).slice(0, 7);
 }
-const head = (title, i, n, extra) => `<div class="ph"><span>${title} · ${i + 1}/${n}</span><span>${extra}</span><button class="btn ghost small" id="quit">Menu</button></div><div class="tbar"><i id="tb"></i></div>`;
+const head = (title, i, n, extra, marks = []) => `<div class="ph"><span class="phl">${title}<span class="qpips" aria-label="${i + 1}/${n}">${Array.from({ length: n }, (_, k) => `<i class="${k < marks.length ? (marks[k] ? 'ok' : 'bad') : k === i ? 'cur' : ''}"></i>`).join('')}</span></span><span>${extra}</span><button class="btn ghost small" id="quit">Menu</button></div><div class="tbar"><i id="tb"></i></div>`;
 
 // ---------- Shared question pieces ----------
 function countdown(T, onEnd) { // ticking clock for one question; returns a reader for the time left
@@ -272,7 +272,7 @@ function paperHtml(q, anim) {
   const s = q.source, seed = s.kind === 'seed';
   const kind = s.kind === 'spm' ? 'SPM' : L('PERCUBAAN', 'TRIAL');
   const label = seed ? side(s.note) : `${kind} ${s.year} · ${s.school || L('Kertas negeri', 'State paper')} · ${s.state || L('Kebangsaan', 'National')}${s.paper ? ' · ' + s.paper : ''}${s.no ? ' · S' + s.no : ''}`;
-  const lines = seed ? [L('SOALAN', 'QUESTION'), 'MAUSTUDY', L('Silibus KSSM', 'KSSM syllabus'), L('Bukan kertas SPM', 'Not an exam paper'), '']
+  const lines = seed ? ['MAUSTUDY', 'KSSM', L('Silibus', 'Syllabus'), L('Bukan kertas SPM', 'Not an exam paper'), '']
     : [kind, s.year, s.school || L('Kertas negeri', 'State paper'), s.state || L('Kebangsaan', 'National'), [s.paper, s.no && 'S' + s.no].filter(Boolean).join(' · ')];
   return `<figure class="paper${anim ? ' drop' : ''}${seed ? ' seed' : ''}" title="${esc(label)}" aria-label="${L('Sumber', 'Source')}: ${esc(label)}">
     <div class="sheet"><i class="clip"></i>
@@ -341,12 +341,12 @@ function runRace(mode, qs) {
   const res = [];
   let i = 0, pts = 0, streak = 0, T = 10, timeLeft = () => 0, phase = 'ask', hint = '', verdict = null, adv = null, picked = null, anim = false;
   // The verdict takes the input's place (typed) or sits right under the options (MCQ): one line, no jump.
-  const vdHtml = () => `<div class="verdict ${verdict.ok ? 'ok' : 'bad'}" id="vd"><span class="vi" aria-hidden="true">${verdict.ok ? '✓' : '✗'}</span><b class="vt">${verdict.title}</b><span class="vh">${verdict.html}</span></div>`;
+  const vdHtml = () => `<div class="verdict ${verdict.ok ? 'ok' : 'bad'}" id="vd"><span class="vi" aria-hidden="true">${verdict.ok ? '✓' : '✗'}</span><b class="vt">${verdict.title}</b>${verdict.pen ? `<span class="vpen">${verdict.pen}</span>` : ''}${verdict.html ? `<span class="vh">${verdict.html}</span>` : ''}</div>`;
   function draw() {
     redraw = draw; top();
     const q = qs[i], sub = SUB[q.subject], v = side(q), done = phase !== 'ask';
     app.innerHTML = `<section class="panel">
-      ${head((mode === 'daily' ? L('Harian', 'Daily') + ' · ' : '') + subName(sub), i, qs.length, `${diffName(q.difficulty)} · ${q.time} s · ${L('Rentetan', 'Streak')} ${streak}`)}
+      ${head((mode === 'daily' ? L('Harian', 'Daily') + ' · ' : '') + subName(sub), i, qs.length, `${diffName(q.difficulty)} · ${q.time} s · ${L('Rentetan', 'Streak')} ${streak}`, res.map(r => r.right))}
       <div class="pb stage"><img class="px" src="${teacher(sub)}" alt="">
         <div class="qbody">
           ${S.lang === 'en' && !q.en ? '<p class="dim">This subject is in BM only. Answer in BM.</p>' : ''}
@@ -393,13 +393,14 @@ function runRace(mode, qs) {
       const gain = 50 + Math.round(50 * Math.max(0, left) / T) + Math.min(streak, 5) * 10;
       pts += gain; streak++; st.r++; st.b = Math.min(5, st.b + 1);
       Sound.correct(streak); Scene.boost(gain * 10);
-      verdict = { ok: true, title: L('BETUL!', 'CORRECT!') + ` +${Scene.fmt(gain * 10)}`, html: how === 'fuzzy' ? `${L('Ejaan tepat', 'Exact spelling')}: <b>${ans}</b>` : `<b>${ans}</b>` };
+      verdict = { ok: true, title: L('BETUL!', 'CORRECT!'), pen: `+${Scene.fmt(gain * 10)}`, html: how === 'fuzzy' ? `${L('Ejaan tepat', 'Exact spelling')}: <b>${ans}</b>` : '' };
     } else {
       streak = 0; st.b = 0;
       const lost = Math.min(pts, PENALTY[how] ?? PENALTY.wrong); pts -= lost;
       if (how === 'time') { Sound.stall(); Scene.stall(); } else { Sound.wrong(); Scene.brake(); }
       Scene.setback(lost * 10);
-      verdict = { ok: false, title: (how === 'time' ? L('MASA TAMAT', 'TIME UP') : how === 'gave' ? L('DILEPAS', 'SKIPPED') : L('SALAH', 'WRONG')) + (lost ? ` -${Scene.fmt(lost * 10)}` : ''), html: `${L('Jawapan', 'Answer')}: <b>${ans}</b>` };
+      verdict = { ok: false, title: how === 'time' ? L('MASA TAMAT', 'TIME UP') : how === 'gave' ? L('DILEPAS', 'SKIPPED') : L('SALAH', 'WRONG'), pen: lost ? `-${Scene.fmt(lost * 10)}` : '',
+        html: q.type === 'fill' ? '' : `${L('Jawapan', 'Answer')}: <b>${ans}</b>` }; // fill: the blank already shows the answer
     }
     res.push({ q, right, given }); save();
     adv = advancer(next); draw(); $('#vd')?.scrollIntoView({ block: 'nearest' });
@@ -461,13 +462,13 @@ function runExam(qs) {
     redraw = draw; top();
     const it = qs[i], v = view(it), sub = SUB[it.q.subject], done = picked != null;
     app.innerHTML = `<section class="panel">
-      ${head(L('Ujian SPM', 'SPM Test') + ' · ' + subName(sub), i, qs.length, `${diffName(it.q.difficulty)} · ${it.q.time} s · ${L('Betul', 'Correct')} ${right}`)}
+      ${head(L('Ujian SPM', 'SPM Test') + ' · ' + subName(sub), i, qs.length, `${diffName(it.q.difficulty)} · ${it.q.time} s · ${L('Betul', 'Correct')} ${right}`, log.map(r => r.right))}
       <div class="pb stage"><img class="px" src="${teacher(sub)}" alt="">
         <div class="qbody">
           ${v.lead ? `<p class="dim">${v.lead}</p>` : ''}
           <p class="def">${esc(v.q)}</p>
           ${optsHtml(v.o, v.a, done ? picked : null)}
-          ${done ? `<div class="verdict ${picked === v.a ? 'ok' : 'bad'}" id="vd"><span class="vi" aria-hidden="true">${picked === v.a ? '✓' : '✗'}</span><b class="vt">${picked === v.a ? L('BETUL!', 'CORRECT!') : picked < 0 ? L('MASA TAMAT', 'TIME UP') : L('SALAH', 'WRONG')}</b><span class="vh">${esc(v.why || v.o[v.a])}</span></div>${adv.html()}` : ''}
+          ${done ? `<div class="verdict ${picked === v.a ? 'ok' : 'bad'}" id="vd"><span class="vi" aria-hidden="true">${picked === v.a ? '✓' : '✗'}</span><b class="vt">${picked === v.a ? L('BETUL!', 'CORRECT!') : picked < 0 ? L('MASA TAMAT', 'TIME UP') : L('SALAH', 'WRONG')}</b>${picked === v.a ? '<span class="vpen">+1.00 km</span>' : ''}<span class="vh">${esc(v.why || v.o[v.a])}</span></div>${adv.html()}` : ''}
         </div>${paperHtml(it.q, anim)}</div></section>`;
     anim = false;
     $('#quit').onclick = home;
