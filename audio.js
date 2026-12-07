@@ -1,6 +1,7 @@
-// Brillion sound: everything synthesised with Web Audio, no sound files.
+// MauStudy sound: everything synthesised with Web Audio, no sound files.
+// No continuous engine drone: it read as a tractor hum under every question, so play is quiet between effects.
 const Sound = (() => {
-  let ac = null, master = null, noiseBuf = null, eng = null, muted = false;
+  let ac = null, master = null, noiseBuf = null, muted = false;
   function init() {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return true; }
     try {
@@ -32,8 +33,6 @@ const Sound = (() => {
     s.connect(f).connect(g).connect(master); s.start(t0); s.stop(t0 + dur + .05);
   }
   const C = [523.25, 659.25, 783.99, 1046.5];
-  // engine pitch per vehicle tier (toy bike ... spaceship)
-  const ENG = [70, 82, 64, 52, 46, 58, 90, 38, 120];
 
   return {
     unlock: init,
@@ -75,36 +74,5 @@ const Sound = (() => {
     merit() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, .16, { type: 'triangle', vol: .16, at: i * .07 })); },
     growl() { tone(110, .35, { type: 'sawtooth', vol: .08, to: 80 }); },
     win() { [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, .22, { vol: .1, at: i * .11 })); },
-    // Continuous engine drone; tier < 0 switches it off.
-    engine(tier) {
-      if (!init()) return;
-      if (tier < 0) {
-        if (!eng) return;
-        const e = eng; eng = null;
-        e.g.gain.setTargetAtTime(0, now(), .15);
-        setTimeout(() => { e.o1.stop(); e.o2.stop(); e.n.stop(); }, 700);
-        return;
-      }
-      if (!eng) {
-        const o1 = ac.createOscillator(), o2 = ac.createOscillator(), n = ac.createBufferSource(), ng = ac.createGain(), f = ac.createBiquadFilter(), g = ac.createGain();
-        o1.type = 'sawtooth'; o2.type = 'square'; n.buffer = noiseBuf; n.loop = true;
-        f.type = 'lowpass'; f.frequency.value = 400; g.gain.value = 0;
-        o1.connect(f); o2.connect(f); n.connect(ng).connect(f); f.connect(g).connect(master);
-        o1.start(); o2.start(); n.start();
-        g.gain.setTargetAtTime(.05, now(), .3);
-        eng = { o1, o2, n, ng, f, g };
-      }
-      const base = ENG[Math.min(tier, ENG.length - 1)];
-      eng.o1.frequency.setTargetAtTime(base, now(), .4);
-      eng.o2.frequency.setTargetAtTime(base * 2.01, now(), .4);
-      eng.f.frequency.setTargetAtTime(300 + tier * 110, now(), .4);
-      eng.ng.gain.setTargetAtTime(tier >= 7 ? .6 : .08, now(), .4); // rockets roar
-    },
-    rev() { // quick throttle blip on a correct answer
-      if (!eng) return;
-      const f = eng.o1.frequency.value;
-      eng.o1.frequency.setTargetAtTime(f * 1.8, now(), .03); eng.o1.frequency.setTargetAtTime(f, now() + .25, .2);
-      eng.o2.frequency.setTargetAtTime(f * 3.6, now(), .03); eng.o2.frequency.setTargetAtTime(f * 2.01, now() + .25, .2);
-    },
   };
 })();

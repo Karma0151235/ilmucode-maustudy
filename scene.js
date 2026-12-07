@@ -1,4 +1,4 @@
-// Brillion road scene: a pixel-art side-scroller on a fixed canvas behind the UI.
+// MauStudy road scene: a pixel-art side-scroller on a fixed canvas behind the UI.
 // Score = distance. The vehicle stays on the road; right answers fire a boost that
 // throws the world past, km posts tick by, the scenery changes zone, and the ride upgrades.
 const Scene = (() => {

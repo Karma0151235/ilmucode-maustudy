@@ -13,32 +13,36 @@ function seeded(str) { // deterministic RNG so every player gets the same daily 
   return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
 }
 
-// Timing comes from Settings (S.set). THINK = seconds to answer; NEXT = seconds before the next question.
-const DEFAULT_SET = { think: 10, next: 3, party: 12, strict: true };
-let THINK = DEFAULT_SET.think, NEXT = DEFAULT_SET.next;
+// Seconds to answer come from each question's difficulty (Ilmu.DIFFICULTY: easy 10, medium 15, hard 20).
+// NEXT = seconds before the next question (Settings).
+const DIFF = Ilmu.DIFFICULTY, DIFFS = Object.keys(DIFF);
+const DEFAULT_SET = { next: 3, party: 12, strict: true };
+let NEXT = DEFAULT_SET.next;
 
 // ---------- Save: one versioned localStorage key ----------
-const KEY = 'brillion.save', VER = 1, memStore = {};
+const KEY = 'maustudy.save', OLD_KEY = 'brillion.save', VER = 1, memStore = {};
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return memStore[k] ?? null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch { memStore[k] = v; } },
 };
 const newProfile = name => ({ name, xp: 0, best: 0, bestAlt: 0, daily: {}, q: {} });
-const fresh = () => ({ v: VER, lang: 'ms', sub: 'kimia', cur: 'p1', profiles: { p1: newProfile('Murid 1') }, pav: 0, mute: false, set: { ...DEFAULT_SET } });
+const fresh = () => ({ v: VER, lang: 'ms', sub: 'kimia', diff: 'easy', cur: 'p1', profiles: { p1: newProfile('Murid 1') }, pav: 0, mute: false, set: { ...DEFAULT_SET }, bag: {} });
 function migrate(d) {
   if (!d || typeof d !== 'object' || !d.profiles || typeof d.profiles !== 'object' || !Object.keys(d.profiles).length) throw new Error('bad save');
   if (d.v > VER) throw new Error('newer save');
   // ponytail: v1 is the only format. When VER bumps, add steps here: if (d.v === 1) { ...; d.v = 2 }
   const f = fresh();
-  for (const k of ['lang', 'sub', 'pav', 'mute', 'set']) d[k] ??= f[k];
+  for (const k of ['lang', 'sub', 'diff', 'pav', 'mute', 'set', 'bag']) d[k] ??= f[k];
   for (const k in DEFAULT_SET) d.set[k] ??= DEFAULT_SET[k];
+  delete d.set.think; // answer time now comes from question difficulty
+  if (!DIFF[d.diff]) d.diff = f.diff;
   for (const p of Object.values(d.profiles)) { const n = newProfile(String(p.name || 'Murid')); for (const k in n) p[k] ??= n[k]; }
   if (!d.profiles[d.cur]) d.cur = Object.keys(d.profiles)[0];
   d.v = VER; return d;
 }
-let S; try { S = migrate(JSON.parse(store.get(KEY))); } catch { S = fresh(); }
+let S; try { S = migrate(JSON.parse(store.get(KEY) ?? store.get(OLD_KEY))); } catch { S = fresh(); } // keeps saves from the Brillion days
 const save = () => store.set(KEY, JSON.stringify(S));
-const applySettings = () => { THINK = S.set.think; NEXT = S.set.next; };
+const applySettings = () => { NEXT = S.set.next; };
 applySettings();
 const P = () => S.profiles[S.cur];
 
@@ -46,13 +50,19 @@ const P = () => S.profiles[S.cur];
 const L = (ms, en) => S.lang === 'en' ? en : ms;
 const SUB = Object.fromEntries(BANK.subjects.map(s => [s.id, s]));
 const subName = s => s[S.lang] || s.ms;
-const side = q => q[S.lang] || q.ms;                    // BM-only subjects fall back to BM
-const accepts = q => [q.en?.[1], q.ms[1], ...(q.alt || [])].filter(Boolean); // either language is accepted
-const related = q => Object.keys(q.rel || {});
-const hintFor = (q, w) => q.rel[w][S.lang === 'en' ? 0 : 1];
+// Questions come from the pipeline in questions.js (sources -> ilmu -> normalise); see Q below.
+const side = q => q[S.lang] || q.ms;                    // { prompt, answer, options?, explain? }; BM-only subjects fall back to BM
+const accepts = q => q.accept;                          // either language is accepted
+const related = q => Object.keys(q.related);
+const hintFor = (q, w) => q.related[w][S.lang === 'en' ? 0 : 1];
+const typed = q => q.type !== 'mcq';
+const DIFF_NAME = { easy: ['Mudah', 'Easy'], medium: ['Sederhana', 'Medium'], hard: ['Sukar', 'Hard'] };
+const diffName = d => L(...DIFF_NAME[d]);
+const TYPE_NAME = { term: ['Istilah', 'Term'], fill: ['Isi tempat kosong', 'Fill in the blank'], mcq: ['Objektif', 'Objective'] };
+let Q = [];                                             // every playable question, loaded at boot
 const closeMsg = rt => L(`Hampir! Keluarga perkataan betul (${esc(rt)}…), tapi istilah tepat lain sikit.`, `Close! Right word family (${esc(rt)}…), but not the exact term.`);
-const inSub = list => S.sub === 'all' ? list : list.filter(q => q.s === S.sub);
-const count = id => BANK.terms.filter(q => q.s === id).length + BANK.mcq.filter(q => q.s === id).length;
+const inSub = list => S.sub === 'all' ? list : list.filter(q => q.subject === S.sub);
+const count = id => Q.filter(q => q.subject === id).length;
 const RANKS = [[0, 'Murid Baru', 'New Student'], [500, 'Pengawas', 'Prefect'], [1500, 'Ketua Kelas', 'Class Monitor'], [3500, 'Pelajar Cemerlang', 'Top Student'], [7000, 'Straight A+', 'Straight A+']];
 const rank = xp => { const r = RANKS.filter(r => xp >= r[0]).pop(); return L(r[1], r[2]); };
 const GRADES = [[90, 'A+'], [80, 'A'], [70, 'A-'], [65, 'B+'], [60, 'B'], [55, 'C+'], [50, 'C'], [45, 'D'], [40, 'E'], [0, 'G']];
@@ -100,8 +110,8 @@ function banner(big, small) {
     .to(b, { y: -30, opacity: 0, duration: .5, delay: 1.2, ease: 'power2.in' });
   else setTimeout(() => b.remove(), 1800);
 }
-Scene.onUpgrade = (tier, v) => { Sound.upgrade(); Sound.engine(tier); banner(L('NAIK TARAF!', 'UPGRADE!'), Scene.name(v)); };
-Scene.onDowngrade = (tier, v) => { Sound.downgrade(); Sound.engine(tier); banner(L('TURUN TARAF!', 'DOWNGRADE!'), Scene.name(v)); };
+Scene.onUpgrade = (tier, v) => { Sound.upgrade(); banner(L('NAIK TARAF!', 'UPGRADE!'), Scene.name(v)); };
+Scene.onDowngrade = (tier, v) => { Sound.downgrade(); banner(L('TURUN TARAF!', 'DOWNGRADE!'), Scene.name(v)); };
 const PENALTY = { wrong: 40, time: 40, gave: 20 }; // points lost (x10 = metres) per miss
 addEventListener('pointerdown', () => Sound.unlock());
 addEventListener('keydown', () => Sound.unlock());
@@ -113,12 +123,12 @@ function sky(mode, html = '') {
   $('#mini').classList.toggle('on', mode === 'play');
   document.body.classList.toggle('inparty', mode === 'party');
   h.innerHTML = mode === 'party' ? '' : mode === 'play'
-    ? `<div class="meter"><b id="dist">0 m</b><span id="veh"></span><div class="next"><i id="nextbar"></i></div><small id="nexttxt"></small></div><div class="cd off" id="cd">${THINK}</div>`
+    ? `<div class="meter"><b id="dist">0 m</b><span id="veh"></span><div class="next"><i id="nextbar"></i></div><small id="nexttxt"></small></div><div class="cd off" id="cd"></div>`
     : html;
 }
-function calmScene(d) { Scene.reset(d); Scene.tension(0); Sound.engine(-1); }
-function setCount(left, on) {
-  const tb = $('#tb'); if (tb) { tb.style.width = Math.max(0, left / THINK * 100) + '%'; tb.parentNode.classList.toggle('hot', on && left <= 2); }
+function calmScene(d) { Scene.reset(d); Scene.tension(0); }
+function setCount(left, on, T = 10) {
+  const tb = $('#tb'); if (tb) { tb.style.width = Math.max(0, left / T * 100) + '%'; tb.parentNode.classList.toggle('hot', on && left <= 2); }
   const c = $('#cd'); if (!c) return;
   const n = Math.max(0, Math.ceil(left));
   c.classList.toggle('off', !on); c.classList.toggle('hot', on && left <= 2);
@@ -172,15 +182,17 @@ function home() {
   stop(); redraw = home; top();
   const p = P(), done = p.daily[today()], ba = p.bestAlt;
   if (home.fresh !== false) calmScene(ba); home.fresh = false;
-  sky('home', `<div class="hero"><h1 class="logo">BRILL<span>ION</span></h1>
+  sky('home', `<div class="hero"><h1 class="logo">MAU<span>STUDY</span></h1>
     <div class="tag1">${L('ULANG KAJI SPM · PECUT KE A+', 'SPM REVISION · RACE TO A+')}</div>
-    <div class="tag2">${L(`${THINK} saat setiap soalan · jawapan betul = pecutan nitro`, `${THINK} seconds a question · right answer = nitro boost`)}</div></div>`);
+    <div class="tag2">${L(`${DIFF[S.diff]} saat setiap soalan · jawapan betul = pecutan nitro`, `${DIFF[S.diff]} seconds a question · right answer = nitro boost`)}</div></div>`);
   app.innerHTML = `
     <div class="label">${L('PILIH CIKGU', 'PICK YOUR CIKGU')}</div>
     <div class="cikgus">
       ${BANK.subjects.map(s => `<button class="cikgu ${S.sub === s.id ? 'on' : ''}" data-sub="${s.id}" aria-pressed="${S.sub === s.id}"><img class="px" src="${teacher(s)}" alt=""><b>${subName(s)}</b><small>${s.langs.length > 1 ? 'BM · EN' : 'BM'} · ${count(s.id)}</small></button>`).join('')}
       <button class="cikgu ${S.sub === 'all' ? 'on' : ''}" data-sub="all" aria-pressed="${S.sub === 'all'}"><img class="px" src="${avatar(0)}" alt=""><b>${L('Semua', 'All')}</b><small>${L('CAMPUR', 'MIXED')}</small></button>
     </div>
+    <div class="label">${L('TAHAP KESUKARAN', 'DIFFICULTY')}</div>
+    <div class="diffs" role="group" aria-label="${L('Tahap kesukaran', 'Difficulty')}">${DIFFS.map((d, k) => `<button class="diff ${S.diff === d ? 'on' : ''}" data-diff="${d}" aria-pressed="${S.diff === d}"><span class="pips" aria-hidden="true">${'<i class="f"></i>'.repeat(k + 1)}${'<i></i>'.repeat(2 - k)}</span><b>${diffName(d)}</b><small>${DIFF[d]} s ${L('setiap soalan', 'a question')}</small></button>`).join('')}</div>
     <button class="feat" data-m="party"><span class="t">${L('BARU · RAMAI PEMAIN', 'NEW · MULTIPLAYER')}</span><img class="px" src="${teacherFrames(SUB[S.sub] || BANK.subjects[0])[3].toDataURL()}" alt=""><span><b>${L('PARTI KELAS', 'CLASS PARTY')}</b><small>${L('2–6 pemain · dalam talian · kongsi kod bilik, jawab sebelum sumbu habis', '2–6 players · online · share a room code, answer before the fuse runs out')}</small></span><span class="n cap">▶</span></button>
     <button class="btn big" data-m="practice"><i>▶</i> ${L('MULA PECUT', 'START RACE')} <i>▶</i></button>
     <div class="modes2">
@@ -189,53 +201,155 @@ function home() {
     </div>
     <p class="dim cap foot">${ba ? L('Rekod terjauh', 'Best distance') + ': ' + Scene.fmt(ba) + ' · ' + vehName(ba) : L('Tiada rekod lagi', 'No record yet')}</p>`;
   app.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub; save(); Sound.click(); home(); });
-  const go = { practice: () => runTerms('practice', pickPractice()), daily: () => runTerms('daily', pickDaily()), exam: () => runExam(pickExam()), party: () => partySetup() };
+  app.querySelectorAll('[data-diff]').forEach(b => b.onclick = () => { S.diff = b.dataset.diff; save(); Sound.click(); home(); });
+  const go = { practice: () => runRace('practice', pickPractice()), daily: () => runRace('daily', pickDaily()), exam: () => runExam(pickExam()), party: () => partySetup() };
   app.querySelectorAll('[data-m]').forEach(b => b.onclick = go[b.dataset.m]);
   if (!home.animated) { home.animated = true; tw(g => { g.from('.logo', { y: -80, opacity: 0, duration: .9, ease: 'bounce.out' }); g.from('.tag1,.tag2', { opacity: 0, y: 10, duration: .5, delay: .5, stagger: .12 }); g.from('#app > *', { opacity: 0, y: 24, duration: .45, delay: .3, stagger: .07, ease: 'back.out(1.6)' }); }); }
 }
 
-// ---------- Term rounds (practice + daily): definition -> type the term ----------
-function pickPractice() { // Leitner: lower box first; missed = box 0, unseen = box 1
-  const p = P();
-  return shuffle(inSub(BANK.terms)).sort((a, b) => (p.q[a.id]?.b ?? 1) - (p.q[b.id]?.b ?? 1)).slice(0, 10);
+// ---------- Question selection (randomiser lives in questions.js) ----------
+// The chosen difficulty tier first; if that tier is too small, top up from the other tiers
+// (each question still keeps its own time). Bags are saved so repeats wait until the pool is used up.
+function pickFrom(list, n, key, prefer = [], preferMax = 3) {
+  const tier = list.filter(q => q.difficulty === S.diff);
+  let out = Questions.draw(tier, n, { seen: S.bag[`${key}|${S.sub}|${S.diff}`] ??= [], prefer, preferMax });
+  if (out.length < n) {
+    const rest = list.filter(q => q.difficulty !== S.diff);
+    out = Questions.spread([...out, ...Questions.draw(rest, n - out.length, { seen: S.bag[`${key}|${S.sub}|rest`] ??= [] })]);
+  }
+  save(); return out;
 }
-const pickDaily = () => shuffle(BANK.terms, seeded('brillion' + today())).slice(0, 7);
+// Practice keeps the Leitner boxes: up to 4 of the player's weakest questions (lowest box, missed = 0,
+// never-right = 1) come first, ties broken at random; the rest are uniform.
+function pickPractice() {
+  const p = P(), weak = Object.keys(p.q).filter(id => p.q[id].b <= 1);
+  const prefer = shuffle(weak, Questions.cryptoRandom).sort((a, b) => p.q[a].b - p.q[b].b);
+  return pickFrom(inSub(Q), 10, 'race', prefer, 4);
+}
+// Same 7 for everyone: seeded over the seed bank's ids (stable on every device), not over Q, whose ids can
+// differ between ilmu loads. Falls back to Q only if none of the seed ids are in this pool.
+function pickDaily() {
+  const rnd = seeded('maustudy' + today()), byId = new Map(Q.map(q => [q.id, q]));
+  const stable = [...BANK.terms, ...(BANK.fill || []), ...BANK.mcq].map(e => e.id).sort();
+  const picked = shuffle(stable, rnd).map(id => byId.get(id)).filter(Boolean).slice(0, 7);
+  return picked.length ? picked : shuffle(Q.slice().sort((a, b) => a.id < b.id ? -1 : 1), rnd).slice(0, 7);
+}
 const head = (title, i, n, extra) => `<div class="ph"><span>${title} · ${i + 1}/${n}</span><span>${extra}</span><button class="btn ghost small" id="quit">Menu</button></div><div class="tbar"><i id="tb"></i></div>`;
 
-function runTerms(mode, qs) {
-  stop(); home.fresh = true; calmScene(0); Sound.engine(0); sky('play');
+// ---------- Shared question pieces ----------
+function countdown(T, onEnd) { // ticking clock for one question; returns a reader for the time left
+  let left = T; setCount(left, true, T); clearInterval(tick);
+  tick = setInterval(() => {
+    const before = Math.ceil(left); left -= .1; setCount(left, true, T);
+    Scene.tension(left < 3 ? (3 - left) / 3 : 0);
+    if (Math.ceil(left) < before && left > 0) { Sound.tick((T - left) / T); if (left < 2) Sound.heart(); }
+    if (left <= 0) onEnd();
+  }, 100);
+  return () => left;
+}
+// Fill-in-the-blank: the ___ becomes a pixel gap, filled with the answer once the question is over.
+const promptHtml = (q, reveal) => {
+  const p = esc(side(q).prompt);
+  return q.type !== 'fill' ? p : p.replace(/_{3,}/, reveal ? `<span class="blank on">${esc(side(q).answer)}</span>` : '<span class="blank" aria-label="___"></span>');
+};
+const optsHtml = (opts, a, picked) => `<div class="opts">${opts.map((o, k) => `<button class="opt ${picked == null ? '' : k === a ? 'right' : k === picked ? 'wrong' : ''}" data-k="${k}" ${picked == null ? '' : 'disabled'}><b>${'ABCD'[k]}</b>${esc(o)}</button>`).join('')}</div>`;
+function bindOpts(choose) { // click, 1-4 or A-D
+  app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => choose(+b.dataset.k));
+  document.onkeydown = e => {
+    const k = '1234'.includes(e.key) ? +e.key - 1 : 'abcd'.indexOf(e.key.toLowerCase());
+    if (e.key.length === 1 && k >= 0) choose(k);
+  };
+}
+// Audit trail: the paper this question came from, pinned next to it (drops in when the question appears).
+function paperHtml(q, anim) {
+  const s = q.source, seed = s.kind === 'seed';
+  const kind = s.kind === 'spm' ? 'SPM' : L('PERCUBAAN', 'TRIAL');
+  const label = seed ? side(s.note) : `${kind} ${s.year} · ${s.school || L('Kertas negeri', 'State paper')} · ${s.state || L('Kebangsaan', 'National')}${s.paper ? ' · ' + s.paper : ''}${s.no ? ' · S' + s.no : ''}`;
+  const lines = seed ? ['MAUSTUDY', 'BANK', 'KSSM DSKP', L('Ditulis sendiri', 'Own words'), '']
+    : [kind, s.year, s.school || L('Kertas negeri', 'State paper'), s.state || L('Kebangsaan', 'National'), [s.paper, s.no && 'S' + s.no].filter(Boolean).join(' · ')];
+  return `<figure class="paper${anim ? ' drop' : ''}${seed ? ' seed' : ''}" title="${esc(label)}" aria-label="${L('Sumber', 'Source')}: ${esc(label)}">
+    <div class="sheet"><i class="clip"></i>
+      <span class="pk">${esc(lines[0])}</span><b class="py">${esc(lines[1])}</b><span class="ps">${esc(lines[2])}</span><span class="pst">${esc(lines[3])}</span><span class="pq">${esc(lines[4])}</span>
+      <i class="pl"></i>${s.kind === 'sample' ? `<em class="stamp">${L('CONTOH', 'SAMPLE')}</em>` : ''}</div>
+    <figcaption>${L('SUMBER', 'SOURCE')}</figcaption></figure>`;
+}
+
+// ---------- After-match tutor: ilmu explains each missed question ----------
+// One request per language per summary; the answer is cached so redraws (e.g. BM/EN toggle) don't re-ask.
+function tutor(missed) {
+  const cache = {};
+  const fallback = r => { // the explanation we already have, used offline or if ilmu skips one
+    const v = side(r.q);
+    return r.q.type === 'mcq' ? (v.explain || v.answer) : r.q.type === 'fill' ? v.prompt.replace(/_{3,}/, v.answer) : `${v.answer}: ${v.prompt}`;
+  };
+  const item = r => {
+    const v = side(r.q);
+    return { id: r.q.id, subject: r.q.subject, type: r.q.type, difficulty: r.q.difficulty, prompt: r.prompt ?? v.prompt, options: r.options ?? v.options ?? null,
+      correct: r.correct ?? v.answer, given: r.given || null, source: { paper_id: r.q.source.id, question_no: r.q.source.no }, fallback: fallback(r) };
+  };
+  const fmt = e => `${esc(e.explanation)}${e.mistake ? `<br><span class="dim">${L('Silap', 'Mistake')}:</span> ${esc(e.mistake)}` : ''}${e.tip ? `<br><span class="tip">${L('TIP', 'TIP')}</span> ${esc(e.tip)}` : ''}`;
+  async function fill() {
+    if (!missed.length) return;
+    const lang = S.lang;
+    cache[lang] ??= Ilmu.explain({ lang, items: missed.map(item) }).catch(error => ({ error }));
+    const out = await cache[lang], box = $('#tutor');
+    if (S.lang !== lang || !box) return; // player moved on
+    if (out.error) {
+      console.warn('[ilmu] explain failed', out.error);
+      $('#tutornote').innerHTML = `${L('Ilmu tidak dapat dihubungi.', 'Could not reach ilmu.')} <button class="btn ghost small" id="retry">${L('Cuba lagi', 'Retry')}</button>`;
+      box.querySelectorAll('[data-tx]').forEach((el, k) => el.textContent = fallback(missed[k]));
+      $('#retry').onclick = () => { delete cache[lang]; $('#tutornote').textContent = ''; box.querySelectorAll('[data-tx]').forEach(el => { el.className = 'tx wait'; el.textContent = L('Ilmu sedang menulis…', 'ilmu is writing…'); }); fill(); };
+      return;
+    }
+    const by = Object.fromEntries((out.explanations || []).map(e => [e.id, e]));
+    box.querySelectorAll('[data-tx]').forEach((el, k) => { const e = by[missed[k].q.id]; el.className = 'tx'; el.innerHTML = e ? fmt(e) : esc(fallback(missed[k])); });
+    $('#tutornote').textContent = out.offline ? L('Ilmu belum disambung: nota asas daripada bank soalan.', 'ilmu is not connected yet: basic notes from the question bank.') : '';
+  }
+  return {
+    html: () => `<div class="label">${L('BELAJAR DARI KESILAPAN', 'LEARN FROM YOUR MISTAKES')} · ILMU</div>
+      ${missed.length ? `<ul class="list tutor" id="tutor">${missed.map(r => { const v = side(r.q); return `<li>
+        <div class="tsrc">${esc(r.q.source.kind === 'seed' ? side(r.q.source.label) : `${r.q.source.year} · ${r.q.source.school || r.q.source.state || 'SPM'}`)}</div>
+        <p class="tq">${esc(r.prompt ?? v.prompt)}</p>
+        <p class="ta">${r.given ? `<span class="dim">${L('Jawapan anda', 'You said')}:</span> <s>${esc(r.given)}</s> · ` : ''}<span class="dim">${L('Betul', 'Correct')}:</span> <b>${esc(r.correct ?? v.answer)}</b></p>
+        <p class="tx wait" data-tx>${L('Ilmu sedang menulis…', 'ilmu is writing…')}</p></li>`; }).join('')}</ul><p class="dim" id="tutornote" aria-live="polite"></p>`
+      : `<ul class="list"><li>${L('Semua betul. Hebat!', 'All correct. Great work!')}</li></ul>`}`,
+    fill,
+  };
+}
+
+// ---------- Race rounds (practice + daily): any question type; right answers boost the ride ----------
+function runRace(mode, qs) {
+  stop(); home.fresh = true; calmScene(0); sky('play');
   const res = [];
-  let i = 0, pts = 0, streak = 0, left = THINK, phase = 'ask', hint = '', verdict = null, adv = null;
+  let i = 0, pts = 0, streak = 0, T = 10, timeLeft = () => 0, phase = 'ask', hint = '', verdict = null, adv = null, picked = null, anim = false;
   function draw() {
     redraw = draw; top();
-    const q = qs[i], sub = SUB[q.s];
+    const q = qs[i], sub = SUB[q.subject], v = side(q), done = phase !== 'ask';
     app.innerHTML = `<section class="panel">
-      ${head((mode === 'daily' ? L('Harian', 'Daily') + ' · ' : '') + subName(sub), i, qs.length, `${L('Rentetan', 'Streak')} ${streak}`)}
+      ${head((mode === 'daily' ? L('Harian', 'Daily') + ' · ' : '') + subName(sub), i, qs.length, `${diffName(q.difficulty)} · ${q.time} s · ${L('Rentetan', 'Streak')} ${streak}`)}
       <div class="pb stage"><img class="px" src="${teacher(sub)}" alt="">
-        <div style="flex:1">
+        <div class="qbody">
           ${S.lang === 'en' && !q.en ? '<p class="dim">This subject is in BM only. Answer in BM.</p>' : ''}
-          <p class="def">${esc(side(q)[0])}</p>
-          <form class="ans" id="f"><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${L('Taip istilah…', 'Type the term…')}" aria-label="${L('Jawapan', 'Answer')}" ${phase === 'ask' ? '' : 'disabled'}>${phase === 'ask' ? `<button class="btn">${L('Hantar', 'Go')}</button><button type="button" class="btn ghost" id="skip">${L('Lepas', 'Skip')}</button>` : ''}</form>
+          <p class="qtype">${L(...TYPE_NAME[q.type])}</p>
+          <p class="def">${promptHtml(q, done)}</p>
+          ${typed(q) ? `<form class="ans" id="f"><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${q.type === 'fill' ? L('Isi tempat kosong…', 'Fill the blank…') : L('Taip istilah…', 'Type the term…')}" aria-label="${L('Jawapan', 'Answer')}" ${done ? 'disabled' : ''}>${done ? '' : `<button class="btn">${L('Hantar', 'Go')}</button><button type="button" class="btn ghost" id="skip">${L('Lepas', 'Skip')}</button>`}</form>`
+            : optsHtml(v.options, q.answerIndex, done ? picked : null)}
           <div class="fb hint" id="fb" aria-live="polite">${hint}</div>
           ${verdict ? `<div class="verdict ${verdict.ok ? 'ok' : 'bad'}" id="vd"><b>${verdict.title}</b><p>${verdict.html}</p></div>${adv.html()}` : ''}
-        </div></div></section>`;
+        </div>${paperHtml(q, anim)}</div></section>`;
+    anim = false;
     $('#quit').onclick = home;
-    if (phase === 'ask') {
-      $('#f').onsubmit = e => { e.preventDefault(); submit(); };
-      $('#skip').onclick = () => finish('gave');
-      $('#in').focus();
-    } else adv.bind();
+    if (done) return adv.bind();
+    if (!typed(q)) return bindOpts(k => { picked = k; finish(k === q.answerIndex ? 'exact' : 'wrong', v.options[k]); });
+    $('#f').onsubmit = e => { e.preventDefault(); submit(); };
+    $('#skip').onclick = () => finish('gave');
+    $('#in').focus();
   }
   function start() {
-    left = THINK; phase = 'ask'; hint = ''; verdict = null; document.onkeydown = null; draw();
+    const q = qs[i];
+    T = q.time; phase = 'ask'; hint = ''; verdict = null; picked = null; anim = true; document.onkeydown = null; draw();
     tw(g => g.from('.def', { opacity: 0, x: 30, duration: .3, ease: 'power2.out' }));
-    setCount(left, true); clearInterval(tick);
-    tick = setInterval(() => {
-      const before = Math.ceil(left); left -= .1; setCount(left, true);
-      Scene.tension(left < 3 ? (3 - left) / 3 : 0);
-      if (Math.ceil(left) < before && left > 0) { Sound.tick((THINK - left) / THINK); if (left < 2) Sound.heart(); }
-      if (left <= 0) finish('time');
-    }, 100);
+    timeLeft = countdown(T, () => { picked = -1; finish('time'); });
   }
   function submit() {
     const q = qs[i], inp = $('#in'); if (!inp.value.trim()) return;
@@ -245,17 +359,19 @@ function runTerms(mode, qs) {
       tw(g => g.fromTo('#fb', { scale: 1.15 }, { scale: 1, duration: .3, ease: 'back.out(3)' }));
       return;
     }
-    finish(r.kind);
+    finish(r.kind, inp.value.trim());
   }
-  function finish(how) {
+  function finish(how, given = '') {
+    if (phase !== 'ask') return;
+    const left = timeLeft();
     clearInterval(tick); phase = 'done'; Scene.tension(0); setCount(0, false);
-    const q = qs[i], right = how === 'exact' || how === 'fuzzy', ans = esc(side(q)[1]);
+    const q = qs[i], right = how === 'exact' || how === 'fuzzy', ans = esc(side(q).answer);
     const st = P().q[q.id] ??= { b: 1, n: 0, r: 0 };
     st.n++;
     if (right) {
-      const gain = 50 + Math.round(50 * Math.max(0, left) / THINK) + Math.min(streak, 5) * 10;
+      const gain = 50 + Math.round(50 * Math.max(0, left) / T) + Math.min(streak, 5) * 10;
       pts += gain; streak++; st.r++; st.b = Math.min(5, st.b + 1);
-      Sound.correct(streak); Sound.rev(); Scene.boost(gain * 10);
+      Sound.correct(streak); Scene.boost(gain * 10);
       verdict = { ok: true, title: L('BETUL!', 'CORRECT!') + ` +${Scene.fmt(gain * 10)}`, html: how === 'fuzzy' ? `${L('Ejaan tepat', 'Exact spelling')}: <b>${ans}</b>` : `<b>${ans}</b>` };
     } else {
       streak = 0; st.b = 0;
@@ -264,7 +380,7 @@ function runTerms(mode, qs) {
       Scene.setback(lost * 10);
       verdict = { ok: false, title: (how === 'time' ? L('MASA TAMAT', 'TIME UP') : how === 'gave' ? L('DILEPAS', 'SKIPPED') : L('SALAH', 'WRONG')) + (lost ? ` -${Scene.fmt(lost * 10)}` : ''), html: `${L('Jawapan', 'Answer')}: <b>${ans}</b>` };
     }
-    res.push({ q, right }); save();
+    res.push({ q, right, given }); save();
     adv = advancer(next); draw(); $('#vd')?.scrollIntoView({ block: 'nearest' });
     tw(g => g.from('#vd', { scale: .6, opacity: 0, duration: .4, ease: 'back.out(2.5)' }));
   }
@@ -275,24 +391,24 @@ function runTerms(mode, qs) {
     p.xp += pts; p.best = Math.max(p.best, pts);
     const record = m > p.bestAlt; p.bestAlt = Math.max(p.bestAlt, m);
     if (first) p.daily[today()] = pts;
-    save(); Sound.engine(-1); if (pts) Sound.win();
-    const share = `Brillion SPM · ${L('Hari', 'Day')} #${dayNo()}\n${res.map(r => r.right ? '■' : '□').join('')}\n${Scene.fmt(m)} · ${vehName(m)}`;
+    save(); if (pts) Sound.win();
+    const share = `MauStudy SPM · ${L('Hari', 'Day')} #${dayNo()}\n${res.map(r => r.right ? '■' : '□').join('')}\n${Scene.fmt(m)} · ${vehName(m)}`;
+    const missed = res.filter(r => !r.right), tut = tutor(missed);
     const sum = () => {
       redraw = sum; top();
-      const missed = res.filter(r => !r.right);
       app.innerHTML = `<section class="panel"><div class="ph"><span>${record ? L('REKOD BARU!', 'NEW RECORD!') : L('TAMAT', 'FINISH')}</span><span>${res.length - missed.length}/${res.length} ${L('betul', 'correct')}</span></div>
         <div class="pb">
         <p class="score" id="sc">${Scene.fmt(m)}</p>
         <p>${L('Kenderaan', 'Ride')}: <b>${vehName(m)}</b> · +${pts} XP · ${rank(p.xp)}</p>
         ${mode === 'daily' ? `${first ? '' : `<p class="dim">${L('Markah harian sudah direkod; percubaan ini tidak dikira.', 'Today\'s score was already recorded; this run does not count.')}</p>`}
           <pre class="list" style="padding:10px;background:rgba(0,0,0,.3)">${esc(share)}</pre><button class="btn small" id="cp">${L('Salin keputusan', 'Copy result')}</button>` : ''}
-        <div class="label">${L('ULANG KAJI INI', 'REVIEW THESE')}</div>
-        <ul class="list">${missed.map(r => `<li><b>${esc(side(r.q)[1])}</b>: ${esc(side(r.q)[0])}</li>`).join('') || `<li>${L('Semua betul. Hebat!', 'All correct. Great work!')}</li>`}</ul>
+        ${tut.html()}
         <div class="row"><button class="btn" id="again">${L('Main lagi', 'Race again')}</button><button class="btn ghost" id="menu">Menu</button></div></div></section>`;
       $('#cp') && ($('#cp').onclick = e => copy(share, e.target));
-      $('#again').onclick = () => runTerms(mode, mode === 'daily' ? pickDaily() : pickPractice());
+      $('#again').onclick = () => runRace(mode, mode === 'daily' ? pickDaily() : pickPractice());
       $('#menu').onclick = home;
       $('#again').focus();
+      tut.fill();
     };
     sum();
     tw(g => { const o = { v: 0 }; g.to(o, { v: m, duration: 1.2, ease: 'power2.out', onUpdate() { const el = $('#sc'); if (el) el.textContent = Scene.fmt(o.v); } }); });
@@ -300,60 +416,55 @@ function runTerms(mode, qs) {
   start();
 }
 
-// ---------- SPM-style objective test: hand-written MCQs + MCQs generated from the term bank ----------
+// ---------- SPM-style objective test: MCQs + MCQs built from term questions ----------
 function pickExam() {
-  const hand = shuffle(inSub(BANK.mcq)).slice(0, 5).map(m => ({ m }));
-  const auto = shuffle(inSub(BANK.terms)).slice(0, 10 - hand.length).map(q => {
-    const same = BANK.terms.filter(t => t.s === q.s && t !== q);
+  const here = inSub(Q);
+  const hand = pickFrom(here.filter(q => q.type === 'mcq'), 5, 'exam').map(q => ({ q }));
+  const auto = pickFrom(here.filter(q => q.type === 'term'), 10 - hand.length, 'examterm').map(q => {
+    const same = Q.filter(t => t.type === 'term' && t.subject === q.subject && t !== q);
     return { q, opts: shuffle([q, ...shuffle(same).slice(0, 3)]) };
   });
   return shuffle([...hand, ...auto]);
 }
 function runExam(qs) {
-  stop(); home.fresh = true; calmScene(0); Sound.engine(0); sky('play');
+  stop(); home.fresh = true; calmScene(0); sky('play');
   const log = [];
-  let i = 0, right = 0, left = THINK, picked = null, adv = null, dist = 0;
-  const view = it => it.m
-    ? { lead: '', q: side(it.m)[0], o: side(it.m)[1], a: it.m.a, why: side(it.m)[2], s: it.m.s }
-    : { lead: L('Istilah manakah sepadan dengan takrifan ini?', 'Which term matches this definition?'), q: side(it.q)[0], o: it.opts.map(o => side(o)[1]), a: it.opts.indexOf(it.q), why: '', s: it.q.s };
+  let i = 0, right = 0, picked = null, adv = null, dist = 0, anim = false;
+  const view = it => {
+    const v = side(it.q);
+    return it.opts
+      ? { lead: L('Istilah manakah sepadan dengan takrifan ini?', 'Which term matches this definition?'), q: v.prompt, o: it.opts.map(o => side(o).answer), a: it.opts.indexOf(it.q), why: '' }
+      : { lead: '', q: v.prompt, o: v.options, a: it.q.answerIndex, why: v.explain };
+  };
   function draw() {
     redraw = draw; top();
-    const v = view(qs[i]), sub = SUB[v.s], done = picked != null;
+    const it = qs[i], v = view(it), sub = SUB[it.q.subject], done = picked != null;
     app.innerHTML = `<section class="panel">
-      ${head(L('Ujian SPM', 'SPM Test') + ' · ' + subName(sub), i, qs.length, `${L('Betul', 'Correct')} ${right}`)}
+      ${head(L('Ujian SPM', 'SPM Test') + ' · ' + subName(sub), i, qs.length, `${diffName(it.q.difficulty)} · ${it.q.time} s · ${L('Betul', 'Correct')} ${right}`)}
       <div class="pb stage"><img class="px" src="${teacher(sub)}" alt="">
-        <div style="flex:1">
+        <div class="qbody">
           ${v.lead ? `<p class="dim">${v.lead}</p>` : ''}
           <p class="def">${esc(v.q)}</p>
-          <div class="opts">${v.o.map((o, k) => `<button class="opt ${!done ? '' : k === v.a ? 'right' : k === picked ? 'wrong' : ''}" data-k="${k}" ${done ? 'disabled' : ''}><b>${'ABCD'[k]}</b>${esc(o)}</button>`).join('')}</div>
+          ${optsHtml(v.o, v.a, done ? picked : null)}
           ${done ? `<div class="verdict ${picked === v.a ? 'ok' : 'bad'}" id="vd"><b>${picked === v.a ? L('BETUL!', 'CORRECT!') : picked < 0 ? L('MASA TAMAT', 'TIME UP') : L('SALAH', 'WRONG')}</b><p>${esc(v.why || v.o[v.a])}</p></div>${adv.html()}` : ''}
-        </div></div></section>`;
+        </div>${paperHtml(it.q, anim)}</div></section>`;
+    anim = false;
     $('#quit').onclick = home;
     if (done) { adv.bind(); return; }
-    app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => choose(+b.dataset.k));
-    document.onkeydown = e => {
-      const k = '1234'.includes(e.key) ? +e.key - 1 : 'abcd'.indexOf(e.key.toLowerCase());
-      if (e.key.length === 1 && k >= 0) choose(k);
-    };
+    bindOpts(choose);
   }
   function start() {
-    left = THINK; picked = null; draw();
+    picked = null; anim = true; draw();
     tw(g => g.from('.opt', { opacity: 0, x: 24, duration: .25, stagger: .05 }));
-    setCount(left, true); clearInterval(tick);
-    tick = setInterval(() => {
-      const before = Math.ceil(left); left -= .1; setCount(left, true);
-      Scene.tension(left < 3 ? (3 - left) / 3 : 0);
-      if (Math.ceil(left) < before && left > 0) { Sound.tick((THINK - left) / THINK); if (left < 2) Sound.heart(); }
-      if (left <= 0) choose(-1);
-    }, 100);
+    countdown(qs[i].q.time, () => choose(-1));
   }
   function choose(k) {
     if (picked != null) return;
     clearInterval(tick); picked = k; Scene.tension(0); setCount(0, false);
     const v = view(qs[i]), ok = k === v.a;
-    if (ok) { right++; dist += 1000; Sound.correct(right); Sound.rev(); Scene.boost(1000); }
+    if (ok) { right++; dist += 1000; Sound.correct(right); Scene.boost(1000); }
     else { const lost = Math.min(dist, 500); dist -= lost; Scene.setback(lost); if (k < 0) { Sound.stall(); Scene.stall(); } else { Sound.wrong(); Scene.brake(); } }
-    log.push({ v, ok });
+    log.push({ q: qs[i].q, right: ok, given: k >= 0 ? v.o[k] : '', correct: v.o[v.a], prompt: v.q, options: v.o });
     adv = advancer(next); draw(); $('#vd')?.scrollIntoView({ block: 'nearest' });
     tw(g => g.from('#vd', { scale: .6, opacity: 0, duration: .4, ease: 'back.out(2.5)' }));
   }
@@ -362,20 +473,20 @@ function runExam(qs) {
     stop();
     const pct = Math.round(right / qs.length * 100), grade = GRADES.find(g => pct >= g[0])[1], p = P(), m = dist;
     p.xp += right * 30; p.bestAlt = Math.max(p.bestAlt, m); save();
-    Sound.engine(-1); if (right) Sound.win();
+    if (right) Sound.win();
+    const tut = tutor(log.filter(r => !r.right));
     const sum = () => {
       redraw = sum; top();
-      const wrong = log.filter(r => !r.ok);
       app.innerHTML = `<section class="panel"><div class="ph"><span>${L('KEPUTUSAN UJIAN', 'TEST RESULT')}</span><span>${right}/${qs.length} (${pct}%)</span></div><div class="pb">
         <p class="score">${grade}</p>
         <p>${Scene.fmt(m)} · ${vehName(m)} · +${right * 30} XP</p>
         <p class="dim">${L('Gred anggaran sahaja. Sempadan gred SPM sebenar berbeza mengikut subjek dan tahun.', 'Estimated grade only. Real SPM grade boundaries vary by subject and year.')}</p>
-        <div class="label">${L('ULANG KAJI INI', 'REVIEW THESE')}</div>
-        <ul class="list">${wrong.map(r => `<li>${esc(r.v.q)}<br><b>${esc(r.v.o[r.v.a])}</b>${r.v.why ? ` · ${esc(r.v.why)}` : ''}</li>`).join('') || `<li>${L('Semua betul. Hebat!', 'All correct. Great work!')}</li>`}</ul>
+        ${tut.html()}
         <div class="row"><button class="btn" id="again">${L('Ujian baru', 'New test')}</button><button class="btn ghost" id="menu">Menu</button></div></div></section>`;
       $('#again').onclick = () => runExam(pickExam());
       $('#menu').onclick = home;
       $('#again').focus();
+      tut.fill();
     };
     sum();
     tw(g => g.from('.score', { scale: 3, opacity: 0, duration: .6, ease: 'bounce.out' }));
@@ -555,17 +666,20 @@ function settings(focus) {
   const row = (key, label, note, opts, fmt = v => v + ' s') => seg(label, note, `data-key="${key}" data-v`, opts.map(v => [v, fmt(v), S.set[key] === v]));
   const ids = Object.keys(S.profiles);
   app.innerHTML = `<div class="setgrid"><section class="panel"><div class="ph"><span>${L('TETAPAN', 'SETTINGS')}</span><span>${L('Disimpan automatik', 'Saved automatically')}</span></div><div class="pb">
-    ${seg(L('Bunyi', 'Sound'), L('Kesan bunyi dan enjin', 'Sound effects and engine'), 'data-mute', [[0, L('Buka', 'On'), !S.mute], [1, L('Tutup', 'Off'), S.mute]])}
-    ${row('think', L('Masa menjawab', 'Answer time'), L('Latih Tubi, Cabaran Harian dan Ujian SPM', 'Practice, Daily Challenge and SPM Test'), [5, 7, 10, 15, 20])}
+    ${seg(L('Bunyi', 'Sound'), L('Kesan bunyi', 'Sound effects'), 'data-mute', [[0, L('Buka', 'On'), !S.mute], [1, L('Tutup', 'Off'), S.mute]])}
+    ${seg(L('Tahap kesukaran', 'Difficulty'), L('Masa menjawab: Mudah 10 s · Sederhana 15 s · Sukar 20 s', 'Answer time: Easy 10 s · Medium 15 s · Hard 20 s'), 'data-diff', DIFFS.map(d => [d, diffName(d), S.diff === d]))}
     ${row('next', L('Jeda sebelum soalan seterusnya', 'Gap before next question'), L('Selepas betul atau salah', 'After a right or wrong answer'), [2, 3, 5])}
     ${row('party', L('Sumbu Parti Kelas', 'Parti Kelas fuse'), L('Sumbu rahsia: antara masa ini hingga 2×', 'Hidden fuse: between this and 2×'), [8, 10, 12, 15, 20])}
     ${row('strict', L('Makin ketat setiap pusingan', 'Stricter each round'), L('Parti Kelas: sumbu 0.75 s lebih pendek setiap pusingan', 'Parti Kelas: fuse 0.75 s shorter each round'), [true, false], v => v ? L('Ya', 'On') : L('Tidak', 'Off'))}
     <div class="row" style="margin-top:12px;justify-content:space-between"><button class="btn ghost small" id="reset">${L('Set semula masa', 'Reset timing')}</button><button class="btn" id="menu">${L('Siap', 'Done')}</button></div></div></section>
     <div class="setside"><section class="panel" id="howto"><div class="ph"><span>${L('CARA BERMAIN', 'HOW TO PLAY')}</span></div><div class="pb"><ol class="how">
       <li>${L('Pilih cikgu (subjek) dan bahasa BM atau EN.', 'Pick a cikgu (subject) and BM or EN.')}</li>
-      <li>${L(`Baca takrifan, taip istilahnya dalam ${THINK} saat.`, `Read the definition, type the term within ${THINK} seconds.`)}</li>
+      <li>${L('Pilih tahap: Mudah 10 s, Sederhana 15 s, Sukar 20 s setiap soalan.', 'Pick a level: Easy 10 s, Medium 15 s, Hard 20 s a question.')}</li>
+      <li>${L('Taip istilah, isi tempat kosong, atau pilih A–D sebelum masa tamat.', 'Type the term, fill the blank, or pick A–D before time runs out.')}</li>
       <li>${L('Betul = kenderaan memecut. Ejaan hampir diterima; istilah berkaitan beri petunjuk.', 'Right = your ride boosts. Near spellings count; related terms give a hint.')}</li>
-      <li>${L('Pergi lebih jauh untuk naik taraf: basikal mainan hingga kapal angkasa.', 'Go further to upgrade: toy bike all the way to spaceship.')}</li></ol></div></section>
+      <li>${L('Pergi lebih jauh untuk naik taraf: basikal mainan hingga kapal angkasa.', 'Go further to upgrade: toy bike all the way to spaceship.')}</li>
+      <li>${L('Kertas di sebelah soalan menunjukkan sumbernya: tahun, sekolah dan negeri.', 'The paper next to each question shows its source: year, school and state.')}</li>
+      <li>${L('Selepas tamat, Ilmu terangkan soalan yang anda salah.', 'After the round, ilmu explains the questions you missed.')}</li></ol></div></section>
     <section class="panel"><div class="ph"><span>${L('PROFIL', 'PROFILES')}</span><span>${L('Dalam pelayar ini', 'This browser only')}</span></div><div class="pb">
     <ul class="list">${ids.map(id => { const p = S.profiles[id]; return `<li class="row" style="justify-content:space-between"><span><b>${esc(p.name)}</b> · ${rank(p.xp)} · ${p.xp} XP · ${L('Rekod', 'Best')} ${Scene.fmt(p.bestAlt)}</span><span class="row">${id === S.cur ? `<span class="dim">${L('Aktif', 'Active')}</span>` : `<button class="btn small" data-use="${id}">${L('Guna', 'Use')}</button>`}${ids.length > 1 ? `<button class="btn ghost small" data-del="${id}">${L('Padam', 'Delete')}</button>` : ''}</span></li>`; }).join('')}</ul>
     <form class="setup-row" id="nf"><input id="nn" maxlength="14" placeholder="${L('Nama profil baru', 'New profile name')}" aria-label="${L('Nama profil baru', 'New profile name')}"><button class="btn small">${L('Tambah', 'Add')}</button></form></div></section></div></div>`;
@@ -574,8 +688,9 @@ function settings(focus) {
     const k = b.dataset.key; S.set[k] = k === 'strict' ? b.dataset.v === 'true' : +b.dataset.v;
     applySettings(); save(); Sound.click(); settings();
   });
+  app.querySelectorAll('[data-diff]').forEach(b => b.onclick = () => { S.diff = b.dataset.diff; save(); Sound.click(); settings(); });
   app.querySelectorAll('[data-mute]').forEach(b => b.onclick = () => { S.mute = b.dataset.mute === '1'; Sound.muted = S.mute; save(); Sound.click(); settings(); });
-  $('#reset').onclick = () => { S.set = { ...DEFAULT_SET }; applySettings(); save(); settings(); };
+  $('#reset').onclick = () => { S.set = { ...DEFAULT_SET }; S.diff = 'easy'; applySettings(); save(); settings(); };
   app.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { S.cur = b.dataset.use; save(); home.fresh = true; settings(); });
   app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
     if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = L('Tekan lagi untuk padam', 'Tap again to delete'); return; }
@@ -592,5 +707,10 @@ function settings(focus) {
 }
 
 document.documentElement.lang = S.lang;
-if (new URLSearchParams(location.search).get('bilik')) partySetup(); else home();
+// Boot: build the question pool through the pipeline, then show home. If ilmu is unreachable, fall back
+// to the local seed bank so the game always plays.
+const warn = w => console.warn('[questions]', w);
+Questions.load(BANK, warn)
+  .catch(e => { console.error('[ilmu] load failed, using the local bank', e); Ilmu.config.endpoint = ''; return Questions.load(BANK, warn); })
+  .then(list => { Q = list; if (new URLSearchParams(location.search).get('bilik')) partySetup(); else home(); }); // shared class links open the party
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brillion</title>
+<title>MauStudy</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
@@ -177,6 +177,42 @@ textarea{width:100%;min-height:110px;background:var(--chalk);color:var(--ink);bo
 .sp-note{margin:4px 0 0;font-size:14px;color:#46536a;line-height:32px}
 .sheetp .gstat{color:#1d3c8f;margin:0;line-height:32px}
 .gstat{margin:8px 0 0}
+/* difficulty picker: three road signs, pips show the tier */
+.diffs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.diff{display:grid;justify-items:center;gap:2px;padding:10px 8px;cursor:pointer;color:var(--chalk);background:rgba(16,19,28,.75);border:2px solid #2f3c52;box-shadow:0 4px 0 var(--ink);min-height:44px}
+.diff b{font:700 15px Silkscreen,monospace;letter-spacing:.06em}.diff small{color:var(--dim);font-size:13px}
+.diff:hover{border-color:var(--chalk)}.diff.on{border-color:var(--yel);background:linear-gradient(#2a2410,#151208);box-shadow:0 0 0 2px var(--ink),0 0 18px rgba(255,204,41,.3),0 4px 0 var(--ink)}
+.pips{display:flex;gap:3px}.pips i{width:10px;height:10px;background:#2f3c52;box-shadow:0 0 0 2px var(--ink)}.pips i.f{background:var(--yel)}.diff[data-diff=hard] .pips i.f{background:var(--red)}
+/* question body */
+.qbody{flex:1}
+.qtype{font:700 11px Silkscreen,monospace;letter-spacing:.18em;color:var(--cyan);margin:0 0 6px}
+.blank{display:inline-block;min-width:5.5em;border-bottom:4px dashed var(--yel);margin:0 .15em;line-height:1;height:1em;vertical-align:baseline}
+.blank.on{min-width:0;height:auto;border-bottom-style:solid;color:var(--yel);padding:0 .2em}
+/* audit trail: pixel exam paper with a binder clip, showing the question's source */
+.paper{flex:none;width:132px;margin:0;display:grid;justify-items:center;gap:8px;transform:rotate(3deg);transform-origin:50% 0}
+.sheet{position:relative;width:118px;min-height:150px;padding:20px 10px 26px;color:var(--ink);text-align:left;display:grid;align-content:start;gap:1px;
+  background:#f6f5ef;clip-path:polygon(0 0,calc(100% - 16px) 0,calc(100% - 16px) 4px,calc(100% - 12px) 4px,calc(100% - 12px) 8px,calc(100% - 8px) 8px,calc(100% - 8px) 12px,calc(100% - 4px) 12px,calc(100% - 4px) 16px,100% 16px,100% 100%,0 100%);
+  box-shadow:inset -4px -4px 0 #c9c3b1,inset 4px 4px 0 #fffef8;animation:sway 3s steps(4) infinite}
+.sheet::before{content:"";position:absolute;right:0;top:0;width:16px;height:16px;background:#c9c3b1;clip-path:polygon(0 0,0 100%,100% 100%)}
+.sheet .clip{position:absolute;left:50%;top:-2px;width:34px;height:12px;transform:translateX(-50%);background:var(--ink);box-shadow:inset 0 -4px 0 #3a4a62}
+.sheet .pk{font:700 9px Silkscreen,monospace;letter-spacing:.12em;color:#e63946}
+.sheet .py{font:700 26px/1 Silkscreen,monospace;letter-spacing:.02em}
+.sheet .ps{font:700 11px/1.25 Silkscreen,monospace;margin-top:4px;overflow-wrap:anywhere}
+.sheet .pst{font-size:13px;color:#46536a}.sheet .pq{font:700 10px Silkscreen,monospace;color:#46536a}
+.sheet .pl{position:absolute;left:10px;right:14px;bottom:8px;height:14px;background:repeating-linear-gradient(#8ea3c4 0 2px,transparent 2px 6px)}
+.paper.seed .py{font-size:22px}
+.stamp{position:absolute;right:8px;bottom:6px;background:#f6f5ef;font:700 11px Silkscreen,monospace;font-style:normal;color:#e63946;border:2px solid #e63946;padding:1px 4px;transform:rotate(-14deg);opacity:.85}
+.paper figcaption{font:700 10px Silkscreen,monospace;letter-spacing:.2em;color:var(--dim)}
+.paper.drop{animation:paperdrop .8s steps(8) both}
+@keyframes paperdrop{0%{transform:translateY(-120px) rotate(-14deg);opacity:0}55%{transform:translateY(8px) rotate(6deg);opacity:1}80%{transform:translateY(-3px) rotate(1deg)}100%{transform:rotate(3deg)}}
+@keyframes sway{50%{transform:rotate(-1.5deg)}}
+/* after-match tutor */
+.tutor li{display:grid;gap:4px}.tutor .tsrc{font:700 10px Silkscreen,monospace;letter-spacing:.12em;color:var(--cyan)}
+.tutor p{margin:0}.tutor .tq{color:#dbe5f0}.tutor s{color:var(--red)}.tutor .ta b{color:var(--ok)}
+.tutor .tx{border-top:2px dashed #2a3547;padding-top:6px}.tutor .tx.wait{color:var(--dim);animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:.45}}
+.tutor .tip{font:700 11px Silkscreen,monospace;background:var(--yel);color:var(--ink);padding:0 5px}
+@media(max-width:600px){.diffs{gap:6px}.diff small{font-size:11px}.paper{order:-1;width:100%;transform:none;justify-items:start}.paper.drop{animation-name:paperslide}.paper .sheet{width:100%;min-height:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:14px 22px 10px 12px;animation:none}.sheet .py{font-size:20px}.paper.seed .py{font-size:18px}.sheet .ps{margin:0}.sheet .pl,.paper figcaption{display:none}.stamp{bottom:6px;right:24px}}
+@keyframes paperslide{0%{transform:translateY(-40px);opacity:0}70%{transform:translateY(4px);opacity:1}100%{transform:none}}
 @media(max-width:720px){.cikgus{grid-template-columns:repeat(3,minmax(0,1fr))}.stage>img{width:64px;height:64px}}
 @media(max-width:600px){.modes2{grid-template-columns:1fr}.ib{font-size:11px;padding:4px 7px;min-height:36px}.cboard{top:54px;padding:8px 10px 12px;border-width:9px}.inparty .nav{min-height:36px}.stage{flex-direction:column}#hud{height:clamp(240px,46vh,380px)}#hud.play{height:clamp(180px,34vh,300px)}.feat{grid-template-columns:auto 1fr}.feat .n{display:none}}
 @media(max-width:600px){#hud.play{height:clamp(140px,24vh,200px)}.meter b{font-size:26px}.meter span,.meter small{font-size:11px}.cd{width:56px;font-size:30px;top:4px}
@@ -195,13 +231,16 @@ textarea{width:100%;min-height:110px;background:var(--chalk);color:var(--ink);bo
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <div class="wrap">
-  <div class="nav"><span class="mini" id="mini">BRILLION</span><div class="icons" id="topbar"></div></div>
+  <div class="nav"><span class="mini" id="mini">MAUSTUDY</span><div class="icons" id="topbar"></div></div>
   <div id="hud"></div>
   <main id="app"><p>Memuatkan…</p></main>
 </div>
 <div id="ov"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="data.js"></script>
+<script src="sources.js"></script>
+<script src="ilmu.js"></script>
+<script src="questions.js"></script>
 <script src="match.js"></script>
 <script src="audio.js"></script>
 <script src="scene.js"></script>

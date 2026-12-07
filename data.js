@@ -1,4 +1,4 @@
-// Brillion question bank. Definitions are written in our own words from the KSSM DSKP
+// MauStudy seed question bank (the local fallback ilmu.js serves until the API is connected). Definitions are written in our own words from the KSSM DSKP
 // learning standards (Form 4-5), not copied from textbooks or past papers.
 // Have a subject teacher check every entry before students rely on it.
 //
@@ -6,6 +6,7 @@
 //   en/ms: [definition, canonical answer]. Omit en for BM-only subjects (Sejarah).
 //   alt:   extra accepted spellings/synonyms (either language is always accepted).
 //   rel:   near-miss terms -> [hint EN, hint BM]. Typing one shows the hint instead of "wrong".
+// fill: fill in the blank. en/ms: [sentence with exactly one ___, answer]. alt as for terms.
 // mcq: SPM Paper 1 style objective questions. a = index of correct option.
 
 const BANK = {
@@ -106,6 +107,15 @@ const BANK = {
     { id: 'j10', s: 'sejarah', ms: ['Tarikh Persekutuan Tanah Melayu mencapai kemerdekaan.', '31 Ogos 1957'], alt: ['31 8 1957', '31 august 1957', '31 ogos'], rel: { '16 september 1963': ['Itu tarikh pembentukan Malaysia.', 'Itu tarikh pembentukan Malaysia.'] } },
     { id: 'j11', s: 'sejarah', ms: ['Tarikh pembentukan Malaysia.', '16 September 1963'], alt: ['16 9 1963', '16 september'], rel: { '31 ogos 1957': ['Itu tarikh kemerdekaan Persekutuan Tanah Melayu.', 'Itu tarikh kemerdekaan Persekutuan Tanah Melayu.'] } },
     { id: 'j12', s: 'sejarah', ms: ['Ideologi kebangsaan yang diisytiharkan pada 31 Ogos 1970 untuk memupuk perpaduan selepas peristiwa 13 Mei 1969.', 'Rukun Negara'] },
+  ],
+
+  fill: [
+    { id: 'fk1', s: 'kimia', en: ['In electrolysis, the electrode connected to the positive terminal of the battery is the ___.', 'anode'], ms: ['Dalam elektrolisis, elektrod yang disambungkan kepada terminal positif bateri ialah ___.', 'anod'], rel: { cathode: ['The cathode is the negative electrode.', 'Katod ialah elektrod negatif.'], katod: ['The cathode is the negative electrode.', 'Katod ialah elektrod negatif.'] } },
+    { id: 'fk2', s: 'kimia', en: ['A neutral solution at 25 °C has a pH value of ___.', '7'], ms: ['Larutan neutral pada 25 °C mempunyai nilai pH ___.', '7'], alt: ['seven', 'tujuh'] },
+    { id: 'fb1', s: 'biologi', en: ['In red blood cells, oxygen is carried by the protein ___.', 'haemoglobin'], ms: ['Dalam sel darah merah, oksigen diangkut oleh protein ___.', 'hemoglobin'], alt: ['hemoglobin'] },
+    { id: 'ff1', s: 'fizik', en: ['The SI unit of force is the ___.', 'newton'], ms: ['Unit SI bagi daya ialah ___.', 'newton'], alt: ['N'], rel: { joule: ['The joule is the unit of energy.', 'Joule ialah unit tenaga.'] } },
+    { id: 'fs1', s: 'sains', en: ['The organ that pumps blood around the human body is the ___.', 'heart'], ms: ['Organ yang mengepam darah ke seluruh badan manusia ialah ___.', 'jantung'] },
+    { id: 'fj1', s: 'sejarah', ms: ['Persekutuan Tanah Melayu mencapai kemerdekaan pada 31 Ogos ___.', '1957'] },
   ],
 
   mcq: [

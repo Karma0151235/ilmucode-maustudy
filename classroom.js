@@ -1,4 +1,4 @@
-// Brillion party classroom: drawn into the Scene canvas while Paper Bomb Party runs.
+// MauStudy party classroom: drawn into the Scene canvas while Paper Bomb Party runs.
 // Malaysian classroom: cream walls, louvre (nako) windows, ceiling fans, notice board,
 // wall clock, Jalur Gemilang, wooden desks. The cikgu gets angrier as the turn clock runs
 // down and, when a student fails, dashes over and gives a cartoon rotan swat on the palm.
