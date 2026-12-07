@@ -6,7 +6,8 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tw = (fn) => { if (G && !calm) try { fn(G); } catch { /* animation only */ } };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shuffle = (a, rnd = Math.random) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today = () => ymd(new Date());
 const dayNo = () => Math.floor((new Date(today()) - new Date('2026-12-01')) / 864e5) + 1;
 function seeded(str) { // deterministic RNG so every player gets the same daily set
   let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
@@ -25,7 +26,7 @@ const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return memStore[k] ?? null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch { memStore[k] = v; } },
 };
-const newProfile = name => ({ name, xp: 0, best: 0, bestAlt: 0, daily: {}, q: {} });
+const newProfile = name => ({ name, xp: 0, best: 0, bestAlt: 0, daily: {}, q: {}, joined: today(), days: {} }); // days: date -> questions answered
 const fresh = () => ({ v: VER, lang: 'en', sub: 'kimia', diff: 'easy', cur: 'p1', profiles: { p1: newProfile('Murid 1') }, pav: 0, mute: false, set: { ...DEFAULT_SET }, bag: {} });
 function migrate(d) {
   if (!d || typeof d !== 'object' || !d.profiles || typeof d.profiles !== 'object' || !Object.keys(d.profiles).length) throw new Error('bad save');
@@ -36,7 +37,7 @@ function migrate(d) {
   for (const k in DEFAULT_SET) d.set[k] ??= DEFAULT_SET[k];
   delete d.set.think; // answer time now comes from question difficulty
   if (!DIFF[d.diff]) d.diff = f.diff;
-  for (const p of Object.values(d.profiles)) { const n = newProfile(String(p.name || 'Murid')); for (const k in n) p[k] ??= n[k]; }
+  for (const p of Object.values(d.profiles)) { p.joined ??= Object.keys(p.daily || {}).sort()[0] || today(); const n = newProfile(String(p.name || 'Murid')); for (const k in n) p[k] ??= n[k]; }
   if (!d.profiles[d.cur]) d.cur = Object.keys(d.profiles)[0];
   d.v = VER; return d;
 }
@@ -45,6 +46,15 @@ const save = () => store.set(KEY, JSON.stringify(S));
 const applySettings = () => { NEXT = S.set.next; };
 applySettings();
 const P = () => S.profiles[S.cur];
+const logDay = () => { const p = P(); p.days[today()] = (p.days[today()] || 0) + 1; };
+// Consecutive days with at least one answer, ending today (or yesterday, so the streak survives until tonight).
+function streaks(days) {
+  const d = new Date(); if (!days[ymd(d)]) d.setDate(d.getDate() - 1);
+  let cur = 0; while (days[ymd(d)]) { cur++; d.setDate(d.getDate() - 1); }
+  let best = 0, run = 0, prev = null;
+  for (const k of Object.keys(days).sort()) { const t = new Date(k + 'T00:00'); run = prev && (t - prev) / 864e5 === 1 ? run + 1 : 1; best = Math.max(best, run); prev = t; }
+  return { cur, best };
+}
 
 // ---------- Language + content helpers ----------
 const L = (ms, en) => S.lang === 'en' ? en : ms;
@@ -142,13 +152,16 @@ let tick = null, later = null, redraw = () => {};
 const stop = () => { Scene.home = false; clearInterval(tick); clearTimeout(later); tick = later = null; document.onkeydown = null; Scene.tension(0); Scene.custom = null; $('#ov').innerHTML = ''; leaveRoom(); };
 function top() {
   topbar.innerHTML = `<div class="langsw" role="group" aria-label="Language / Bahasa"><span class="lt">${L('BAHASA', 'LANGUAGE')}</span>${['en', 'ms'].map(l => `<button class="${S.lang === l ? 'on' : ''}" data-lang="${l}" aria-pressed="${S.lang === l}">${l === 'ms' ? 'BM' : 'EN'}</button>`).join('')}</div>
-    ${net ? '' : `<button class="ib icon" id="help" aria-label="${L('Cara bermain', 'How to play')}" title="${L('Cara bermain', 'How to play')}">${pix(HELP)}</button>
-    <button class="ib icon" id="gear" aria-label="${L('Tetapan', 'Settings')}" title="${L('Tetapan', 'Settings')}">${pix(GEAR)}</button>`}`;
+    ${net ? '' : (() => { const onP = redraw === profile, onS = redraw === settings, hm = L('Laman utama', 'Home'); // the open page's icon becomes Home
+      return `<button class="ib icon" id="prof" aria-label="${onP ? hm : L('Profil', 'Profile')}" title="${onP ? hm : L('Profil', 'Profile')}">${pix(onP ? HOME : PERSON)}</button>
+    <button class="ib icon" id="gear" aria-label="${onS ? hm : L('Tetapan', 'Settings')}" title="${onS ? hm : L('Tetapan', 'Settings')}">${pix(onS ? HOME : GEAR)}</button>`; })()}`;
   topbar.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; Scene.lang = S.lang; document.documentElement.lang = S.lang; save(); redraw(); });
-  if (!net) { $('#help').onclick = () => settings('how'); $('#gear').onclick = settings; }
+  if (!net) { $('#prof').onclick = () => redraw === profile ? home() : profile(); $('#gear').onclick = () => redraw === settings ? home() : settings(); }
 }
 // Pixel icons as crisp SVG rects (no icon font, no emoji)
 const GEAR = ['....XXXX....', '....XXXX....', '.XX.XXXX.XX.', '.XXXXXXXXXX.', '..XXXXXXXX..', 'XXXXX..XXXXX', 'XXXXX..XXXXX', '..XXXXXXXX..', '.XXXXXXXXXX.', '.XX.XXXX.XX.', '....XXXX....', '....XXXX....'];
+const PERSON = ['....XXXX....', '...XXXXXX...', '...XXXXXX...', '...XXXXXX...', '....XXXX....', '............', '..XXXXXXXX..', '.XXXXXXXXXX.', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX'];
+const HOME = ['.....XX.....', '....XXXX....', '...XXXXXX...', '..XXXXXXXX..', '.XXXXXXXXXX.', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '.XXXX..XXXX.', '.XXXX..XXXX.', '.XXXX..XXXX.', '.XXXX..XXXX.', '.XXXXXXXXXX.'];
 const HELP = ['...XXXXXX...', '..XXXXXXXX..', '.XXX....XXX.', '.XXX....XXX.', '........XXX.', '......XXXX..', '.....XXXX...', '.....XXX....', '.....XXX....', '............', '.....XXX....', '.....XXX....'];
 const pix = rows => `<svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor">${rows.flatMap((r, y) => [...r].map((c, x) => c === 'X' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '')).join('')}</svg>`;
 const shake = el => { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); };
@@ -388,7 +401,7 @@ function runRace(mode, qs) {
     clearInterval(tick); phase = 'done'; Scene.tension(0); setCount(0, false);
     const q = qs[i], right = how === 'exact' || how === 'fuzzy', ans = esc(side(q).answer);
     const st = P().q[q.id] ??= { b: 1, n: 0, r: 0 };
-    st.n++;
+    st.n++; logDay();
     if (right) {
       const gain = 50 + Math.round(50 * Math.max(0, left) / T) + Math.min(streak, 5) * 10;
       pts += gain; streak++; st.r++; st.b = Math.min(5, st.b + 1);
@@ -488,6 +501,7 @@ function runExam(qs) {
     if (ok) { right++; dist += 1000; Sound.correct(right); Scene.boost(1000); }
     else { const lost = Math.min(dist, 500); dist -= lost; Scene.setback(lost); if (k < 0) { Sound.stall(); Scene.stall(); } else { Sound.wrong(); Scene.brake(); } }
     log.push({ q: qs[i].q, right: ok, given: k >= 0 ? v.o[k] : '', correct: v.o[v.a], prompt: v.q, options: v.o });
+    const st = P().q[qs[i].q.id] ??= { b: 1, n: 0, r: 0 }; st.n++; if (ok) st.r++; logDay(); save();
     adv = advancer(next); draw(); $('#vd')?.scrollIntoView({ block: 'nearest' });
     tw(g => g.from('#vd', { scale: .6, opacity: 0, duration: .4, ease: 'back.out(2.5)' }));
   }
@@ -708,9 +722,7 @@ function settings(focus) {
       <li>${L('Pergi lebih jauh untuk naik taraf: basikal mainan hingga kapal angkasa.', 'Go further to upgrade: toy bike all the way to spaceship.')}</li>
       <li>${L('Kertas di sebelah soalan menunjukkan sumbernya: tahun, sekolah dan negeri.', 'The paper next to each question shows its source: year, school and state.')}</li>
       <li>${L('Selepas tamat, Ilmu terangkan soalan yang anda salah.', 'After the round, ilmu explains the questions you missed.')}</li></ol></div></section>
-    <section class="panel"><div class="ph"><span>${L('PROFIL', 'PROFILES')}</span><span>${L('Dalam pelayar ini', 'This browser only')}</span></div><div class="pb">
-    <ul class="list">${ids.map(id => { const p = S.profiles[id]; return `<li class="row" style="justify-content:space-between"><span><b>${esc(p.name)}</b> · ${rank(p.xp)} · ${p.xp} XP · ${L('Rekod', 'Best')} ${Scene.fmt(p.bestAlt)}</span><span class="row">${id === S.cur ? `<span class="dim">${L('Aktif', 'Active')}</span>` : `<button class="btn small" data-use="${id}">${L('Guna', 'Use')}</button>`}${ids.length > 1 ? `<button class="btn ghost small" data-del="${id}">${L('Padam', 'Delete')}</button>` : ''}</span></li>`; }).join('')}</ul>
-    <form class="setup-row" id="nf"><input id="nn" maxlength="14" placeholder="${L('Nama profil baru', 'New profile name')}" aria-label="${L('Nama profil baru', 'New profile name')}"><button class="btn small">${L('Tambah', 'Add')}</button></form></div></section></div></div>`;
+</div></div>`;
   if (focus === 'how') $('#howto').scrollIntoView({ block: 'nearest' });
   app.querySelectorAll('[data-sld]').forEach(r => {
     const min = +r.min, max = +r.max, out = r.nextElementSibling;
@@ -721,19 +733,57 @@ function settings(focus) {
   $('#tmute').onclick = () => { S.mute = !S.mute; Sound.muted = S.mute; save(); Sound.click(); settings(); };
   app.querySelectorAll('[data-diff]').forEach(b => b.onclick = () => { S.diff = b.dataset.diff; save(); Sound.click(); settings(); });
   $('#reset').onclick = () => { S.set = { ...DEFAULT_SET }; S.diff = 'easy'; applySettings(); save(); settings(); };
-  app.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { S.cur = b.dataset.use; save(); home.fresh = true; settings(); });
+  $('#menu').onclick = home;
+}
+
+// ---------- Profile: who you are and what you've done ----------
+function profile() {
+  stop(); redraw = profile; top(); sky('short');
+  if (home.fresh !== false) calmScene(P().bestAlt); home.fresh = false;
+  const p = P(), ids = Object.keys(S.profiles), st = streaks(p.days);
+  const all = Object.values(p.q), answered = all.reduce((t, x) => t + x.n, 0), right = all.reduce((t, x) => t + x.r, 0);
+  const acc = answered ? Math.round(right / answered * 100) : 0;
+  const since = new Date(p.joined + 'T00:00').toLocaleDateString(S.lang === 'en' ? 'en-GB' : 'ms-MY', { day: 'numeric', month: 'short', year: 'numeric' });
+  const tile = (k, v, sub = '', img = '') => `<div class="tile">${img ? `<img class="px" src="${img}" alt="">` : ''}<small>${k}</small><b>${v}</b>${sub ? `<em>${sub}</em>` : ''}</div>`;
+  // Last 12 weeks, one square per day, brighter = more questions that day.
+  const cal = Array.from({ length: 84 }, (_, k) => { const d = new Date(); d.setDate(d.getDate() - 83 + k); const key = ymd(d), n = p.days[key] || 0;
+    return `<i class="l${n ? Math.min(4, Math.ceil(n / 10)) : 0}${key === today() ? ' now' : ''}" title="${key}: ${n}"></i>`; }).join('');
+  // Per subject: how much of the bank you've seen and how often you get it right.
+  const subs = BANK.subjects.map(sb => {
+    const pool = Q.filter(q => q.subject === sb.id), seen = pool.filter(q => p.q[q.id]);
+    const n = seen.reduce((t, q) => t + p.q[q.id].n, 0), r = seen.reduce((t, q) => t + p.q[q.id].r, 0);
+    return `<li><img class="px" src="${teacher(sb)}" alt=""><b>${subName(sb)}</b><span class="bar"><i style="width:${pool.length ? seen.length / pool.length * 100 : 0}%"></i></span>
+      <small>${seen.length}/${pool.length} ${L('dilihat', 'seen')} · ${n ? Math.round(r / n * 100) : 0}% ${L('betul', 'right')}</small></li>`;
+  }).join('');
+  app.innerHTML = `<div class="setgrid"><section class="panel"><div class="ph"><span>${L('PROFIL', 'PROFILE')}</span><span>${L('Dalam pelayar ini', 'This browser only')}</span></div><div class="pb">
+    <div class="who"><img class="px" src="${avatar(S.pav | 0)}" alt=""><div><form id="rn" class="rn"><input id="rni" maxlength="14" value="${esc(p.name)}" aria-label="${L('Nama', 'Name')}"><button class="btn small">${L('Simpan', 'Save')}</button></form>
+      <p class="dim">${rank(p.xp)} · ${L('Sejak', 'Joined')} ${since}</p></div></div>
+    <div class="tiles ptiles">
+      ${tile(L('Rentetan hari', 'Day streak'), `${st.cur} ${L('hari', st.cur === 1 ? 'day' : 'days')}`, `${L('Terbaik', 'Best')} ${st.best}`)}
+      ${tile(L('Soalan dijawab', 'Questions answered'), answered, `${right} ${L('betul', 'right')}`)}
+      ${tile(L('Ketepatan', 'Accuracy'), acc + '%')}
+      ${tile(L('Hari bermain', 'Days played'), Object.keys(p.days).length, `${Object.keys(p.daily).length} ${L('cabaran harian', 'daily challenges')}`)}
+      ${tile(L('Jarak terbaik', 'Best distance'), Scene.fmt(p.bestAlt), vehName(p.bestAlt), vehImg(p.bestAlt))}
+      ${tile('XP', p.xp, rank(p.xp))}
+    </div>
+    <div class="label">${L('AKTIVITI 12 MINGGU', 'LAST 12 WEEKS')}</div><div class="cal" aria-label="${L('Aktiviti harian', 'Daily activity')}">${cal}</div>
+    <div class="label">${L('MENGIKUT SUBJEK', 'BY SUBJECT')}</div><ul class="subp">${subs}</ul></div></section>
+    <div class="setside"><section class="panel"><div class="ph"><span>${L('TUKAR PROFIL', 'SWITCH PROFILE')}</span></div><div class="pb">
+    <ul class="list">${ids.map(id => { const o = S.profiles[id]; return `<li class="row" style="justify-content:space-between"><span><b>${esc(o.name)}</b> · ${o.xp} XP</span><span class="row">${id === S.cur ? `<span class="dim">${L('Aktif', 'Active')}</span>` : `<button class="btn small" data-use="${id}">${L('Guna', 'Use')}</button>`}${ids.length > 1 ? `<button class="btn ghost small" data-del="${id}">${L('Padam', 'Delete')}</button>` : ''}</span></li>`; }).join('')}</ul>
+    <form class="setup-row" id="nf"><input id="nn" maxlength="14" placeholder="${L('Nama profil baru', 'New profile name')}" aria-label="${L('Nama profil baru', 'New profile name')}"><button class="btn small">${L('Tambah', 'Add')}</button></form></div></section></div></div>`;
+  $('#rn').onsubmit = e => { e.preventDefault(); const v = $('#rni').value.trim(); if (v) { p.name = v; save(); Sound.click(); profile(); } };
+  app.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { S.cur = b.dataset.use; save(); home.fresh = true; profile(); });
   app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
     if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = L('Tekan lagi untuk padam', 'Tap again to delete'); return; }
     delete S.profiles[b.dataset.del];
     if (!S.profiles[S.cur]) S.cur = Object.keys(S.profiles)[0];
-    save(); settings();
+    save(); profile();
   });
   $('#nf').onsubmit = e => {
     e.preventDefault();
     const name = $('#nn').value.trim(); if (!name) return;
-    const id = 'p' + Date.now(); S.profiles[id] = newProfile(name); S.cur = id; save(); settings();
+    const id = 'p' + Date.now(); S.profiles[id] = newProfile(name); S.cur = id; save(); profile();
   };
-  $('#menu').onclick = home;
 }
 
 document.documentElement.lang = S.lang;

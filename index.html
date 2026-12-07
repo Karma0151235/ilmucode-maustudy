@@ -150,6 +150,16 @@ button,input,textarea{font:inherit;font-size:17px}
 .qstrip{display:flex;gap:4px;margin:14px 0 4px}.qstrip i{flex:1;max-width:34px;height:12px;box-shadow:0 0 0 2px var(--ink)}.qstrip i.ok{background:var(--ok)}.qstrip i.bad{background:var(--red)}
 .tutor .ta{display:flex;flex-wrap:wrap;gap:6px}.chip{display:inline-block;padding:2px 8px;font-size:14px;border:2px solid currentColor;background:rgba(0,0,0,.25)}
 .chip.ok{color:var(--ok)}.chip.bad{color:var(--red);text-decoration:line-through}.chip.none{color:var(--dim)}.tutor .tx.none{display:none}
+/* Profile page */
+.who{display:flex;align-items:center;gap:14px;margin-bottom:14px}.who img{width:64px;height:64px;flex:none}.who p{margin:4px 0 0}
+.rn{display:flex;gap:6px}.rn input{font:700 18px Silkscreen,monospace;min-width:0;width:min(260px,50vw);padding:6px 10px;color:var(--chalk);background:#0c1119;border:2px solid #2f3c52}.rn input:focus{border-color:var(--yel);outline:0}
+.ptiles{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:6px}.tile em{font-style:normal;font-size:12px;color:var(--dim)}
+.cal{display:grid;grid-template-rows:repeat(7,auto);grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:column;gap:3px;margin:6px 0 16px;max-width:340px}.cal i{aspect-ratio:1}
+.cal i{background:#1a2230;box-shadow:inset 0 0 0 1px #2a3547}.cal i.l1{background:#3d5a2a}.cal i.l2{background:#5c8a2e}.cal i.l3{background:#8bc34a}.cal i.l4{background:var(--yel)}.cal i.now{box-shadow:0 0 0 2px var(--chalk)}
+.subp{list-style:none;margin:0;padding:0;display:grid;gap:8px}.subp li{display:grid;grid-template-columns:28px 110px minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;align-items:center}
+.subp img{width:28px;height:28px;grid-row:1/span 2}.subp b{font:700 12px Silkscreen,monospace}.subp small{grid-column:3;font-size:12px;color:var(--dim)}
+.subp .bar{height:10px;background:#1a2230;box-shadow:0 0 0 2px var(--ink)}.subp .bar i{display:block;height:100%;background:var(--ok)}
+@media (max-width:560px){.ptiles{grid-template-columns:repeat(2,minmax(0,1fr))}.subp li{grid-template-columns:28px 80px minmax(0,1fr)}}
 @media (max-width:560px){.sumtop{grid-template-columns:1fr;gap:8px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .players{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 14px}
 .pl{display:flex;flex-direction:column;align-items:center;padding:8px;border:2px solid transparent;min-width:92px}
