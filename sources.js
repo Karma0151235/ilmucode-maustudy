@@ -29,7 +29,7 @@
   }));
 
   const Sources = {
-    papers: [],          // real papers go here (or come from ilmu's catalogue endpoint later)
+    papers: (root.PAPER_BANK && root.PAPER_BANK.papers) || [], // trial papers from bank-papers.js
     seed: SEED,
     samples: SAMPLES,
     all() { return [SEED, ...this.papers, ...SAMPLES]; },

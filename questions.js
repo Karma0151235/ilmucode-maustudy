@@ -31,6 +31,10 @@
       answerIndex = raw.answer_index;
       if (!Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex > 3) return bad('answer_index out of range');
       for (const s of [ms, en]) if (s) s.answer = s.options[answerIndex];   // the index is the truth for MCQs
+      // Shuffle options once at load (same order in both languages): authors may always put the answer first.
+      const order = [0, 1, 2, 3].map(k => [cryptoRandom(), k]).sort((x, y) => x[0] - y[0]).map(([, k]) => k);
+      for (const s of [ms, en]) if (s) s.options = order.map(k => s.options[k]);
+      answerIndex = order.indexOf(answerIndex);
     }
     const p = (raw.source && Sources.byId(raw.source.paper_id)) || Sources.seed;
     return {
@@ -49,7 +53,8 @@
     const passages = await Ilmu.retrieve({ papers, bank });
     const out = await Ilmu.generate(passages, { samples: Sources.samples });
     const seen = new Set(), list = [];
-    for (const raw of (out && out.questions) || []) {
+    const fromPapers = (root.PAPER_BANK && root.PAPER_BANK.questions) || []; // written from trial papers (bank-papers.js)
+    for (const raw of [...((out && out.questions) || []), ...fromPapers]) {
       const q = normalise(raw, warn);
       if (q && !seen.has(q.id)) { seen.add(q.id); list.push(q); }
     }
