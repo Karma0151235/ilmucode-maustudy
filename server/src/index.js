@@ -28,6 +28,6 @@ export default {
         if (!origins.includes(r.headers.get('Origin'))) return new Response('Forbidden origin', { status: 403 });
         if (!/\/parties\/room\/[A-Z]{4}$/.test(new URL(r.url).pathname)) return new Response('Bad room code', { status: 400 });
       },
-    })) || new Response('Brillion party server', { status: 404 });
+    })) || new Response('MauStudy party server', { status: 404 });
   },
 };

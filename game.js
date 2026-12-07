@@ -496,7 +496,7 @@ function runExam(qs) {
 
 // ---------- Parti Kelas online: rooms by 4-letter code; server/ is the referee ----------
 // Local dev: `npm run dev` in server/ (port 8787). Production: set PARTY_URL to the deployed worker.
-const PARTY_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'ws://localhost:8787' : 'wss://brillion-party.brillion-party.workers.dev';
+const PARTY_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'ws://localhost:8787' : 'wss://maustudy-party.brillion-party.workers.dev';
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I or O
 const newCode = () => Array.from({ length: 4 }, () => CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]).join('');
 const tabToken = () => { try { return sessionStorage.ptok ||= crypto.randomUUID(); } catch { return tabToken.t ||= crypto.randomUUID(); } }; // per tab, survives refresh

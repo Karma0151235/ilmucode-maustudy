@@ -1,5 +1,5 @@
 {
-  "name": "brillion-party",
+  "name": "maustudy-party",
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
   "durable_objects": { "bindings": [{ "name": "Room", "class_name": "Room" }] },
