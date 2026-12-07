@@ -53,4 +53,13 @@ g.message('a', { t: 'ready', on: true }); assert.equal(last().startIn, 0, '1 of 
 g.message('d', { t: 'ready', on: true }); assert(last().startIn > 0, '2 of 3 starts');
 await wait(40); assert.equal(last().phase, 'play'); assert.equal(last().players.length, 3);
 console.log('room: all checks pass');
+
+const { cleanItems, cleanExplanations } = await import('./src/tutor.js');
+const items = cleanItems([{ id: 'b1', prompt: 'x'.repeat(5000), options: ['a', 'b', 'c', 'd', 'e'], correct: 'a', extra: 'drop me' }, { prompt: 'no id' }, ...Array(30).fill({ id: 'z' })]);
+assert.equal(items.length, 20, 'capped at 20 items, id-less dropped');
+assert.equal(items[0].prompt.length, 600); assert.equal(items[0].options.length, 4); assert(!('extra' in items[0]));
+const ex = cleanExplanations({ explanations: [{ id: 'b1', explanation: 'ok', tip: 't' }, { id: 'b1', explanation: 'dup' }, { id: 'evil', explanation: 'x' }, { id: 'b2', explanation: 7 }] }, ['b1', 'b2']);
+assert.deepEqual(ex, [{ id: 'b1', explanation: 'ok', tip: 't' }], 'only known ids, no dupes, strings only');
+assert.deepEqual(cleanExplanations('garbage', ['b1']), []);
+console.log('tutor: all checks pass');
 process.exit(0);

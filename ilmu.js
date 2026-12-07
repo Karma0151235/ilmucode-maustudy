@@ -7,8 +7,10 @@
 // (data.js) into the same JSON the LLM will return, so the whole pipeline runs today.
 //
 // Connect it by defining window.ILMU_CONFIG before this script loads:
-//   <script>window.ILMU_CONFIG = { endpoint: 'https://…/v1' }</script>
-// The browser must never hold the API key: point `endpoint` at a proxy that adds it.
+//   <script>window.ILMU_CONFIG = { endpoint: 'https://…/v1', tutor: 'https://…/ilmu' }</script>
+// `endpoint` serves /retrieve and /generate; `tutor` serves /explain alone (server/src/tutor.js), so the
+// tutor can go live before the question pipeline does.
+// The browser must never hold the API key: point both at a proxy that adds it.
 // Add ?ilmu=mock to the URL to tag seed questions with placeholder papers (to preview the audit trail).
 (function (root) {
   // Seconds to answer, by difficulty. The LLM tags each question; the player picks which tier to play.
@@ -57,10 +59,10 @@
   const config = Object.assign({ endpoint: '', mock: /[?&]ilmu=mock\b/.test(href), timeoutMs: 15000 }, root.ILMU_CONFIG || {});
   const online = () => !!config.endpoint;
 
-  async function post(path, body) {
+  async function post(path, body, base = config.endpoint) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), config.timeoutMs);
     try {
-      const r = await fetch(config.endpoint.replace(/\/$/, '') + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
+      const r = await fetch(base.replace(/\/$/, '') + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
       if (!r.ok) throw new Error(`ilmu ${path}: HTTP ${r.status}`);
       return await r.json();
     } finally { clearTimeout(t); }
@@ -122,7 +124,8 @@
     // After a match: explain the questions the player missed. Resolves to EXPLAIN_SCHEMA plus
     // `offline: true` when it fell back to the explanations already in the bank.
     async explain({ lang, items }) {
-      if (online()) return post('/explain', { lang, items, schema: EXPLAIN_SCHEMA });
+      const base = config.tutor || config.endpoint;
+      if (base) return post('/explain', { lang, items, schema: EXPLAIN_SCHEMA }, base);
       return { offline: true, explanations: items.map(it => ({ id: it.id, explanation: it.fallback })) };
     },
   };
