@@ -65,7 +65,15 @@ button,input,textarea{font:inherit;font-size:17px}
 .big{width:100%;font-size:clamp(20px,3.4vw,30px);min-height:74px;margin-top:16px;letter-spacing:.2em}
 .big i{font-style:normal;display:inline-block;animation:nudge .6s steps(2) infinite}@keyframes nudge{50%{transform:translateX(5px)}}
 :focus-visible{outline:3px dashed var(--yel);outline-offset:3px}
-.cikgus{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.pick{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:10px;align-items:stretch}
+.pick .arr{font:700 22px Silkscreen,monospace;color:var(--ink);background:var(--yel);border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);cursor:pointer;min-height:44px}
+.pick .arr:hover{filter:brightness(1.1)}.pick .arr:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.pick .cikgu,.pick .diff{cursor:default}.pick .dots{display:flex;gap:4px;margin-top:4px}.pick .dots i{width:6px;height:6px;background:#2f3c52}.pick .dots i.f{background:var(--yel)}
+.langsw{display:flex;align-items:center;border:2px solid var(--yel);background:rgba(16,19,28,.85);box-shadow:0 3px 0 var(--ink)}
+.langsw .lt{font:700 9px Silkscreen,monospace;letter-spacing:.1em;color:var(--yel);padding:0 8px}
+.langsw button{font:700 13px Silkscreen,monospace;min-width:44px;min-height:36px;color:var(--chalk);background:transparent;border:0;border-left:2px solid #2f3c52;cursor:pointer}
+.langsw button.on{background:var(--yel);color:var(--ink)}
+@media (max-width:480px){.langsw .lt{display:none}}
 .cikgu{background:rgba(16,19,28,.75);color:var(--chalk);border:2px solid #2f3c52;padding:12px 6px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;box-shadow:0 4px 0 var(--ink)}
 .cikgu img{width:72px;height:72px}.cikgu b{font:700 13px Silkscreen,monospace;letter-spacing:.04em}
 .cikgu small{font:700 10px Silkscreen,monospace;color:var(--dim);background:#0c1119;padding:1px 6px;border:1px solid #2f3c52}

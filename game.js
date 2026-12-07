@@ -26,7 +26,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch { memStore[k] = v; } },
 };
 const newProfile = name => ({ name, xp: 0, best: 0, bestAlt: 0, daily: {}, q: {} });
-const fresh = () => ({ v: VER, lang: 'ms', sub: 'kimia', diff: 'easy', cur: 'p1', profiles: { p1: newProfile('Murid 1') }, pav: 0, mute: false, set: { ...DEFAULT_SET }, bag: {} });
+const fresh = () => ({ v: VER, lang: 'en', sub: 'kimia', diff: 'easy', cur: 'p1', profiles: { p1: newProfile('Murid 1') }, pav: 0, mute: false, set: { ...DEFAULT_SET }, bag: {} });
 function migrate(d) {
   if (!d || typeof d !== 'object' || !d.profiles || typeof d.profiles !== 'object' || !Object.keys(d.profiles).length) throw new Error('bad save');
   if (d.v > VER) throw new Error('newer save');
@@ -49,6 +49,7 @@ const P = () => S.profiles[S.cur];
 // ---------- Language + content helpers ----------
 const L = (ms, en) => S.lang === 'en' ? en : ms;
 const SUB = Object.fromEntries(BANK.subjects.map(s => [s.id, s]));
+const SUBS = [...BANK.subjects.map(s => s.id), 'all']; // order the ◀ ▶ picker cycles through
 const subName = s => s[S.lang] || s.ms;
 // Questions come from the pipeline in questions.js (sources -> ilmu -> normalise); see Q below.
 const side = q => q[S.lang] || q.ms;                    // { prompt, answer, options?, explain? }; BM-only subjects fall back to BM
@@ -139,7 +140,7 @@ function setCount(left, on, T = 10) {
 let tick = null, later = null, redraw = () => {};
 const stop = () => { clearInterval(tick); clearTimeout(later); tick = later = null; document.onkeydown = null; Scene.tension(0); Scene.custom = null; $('#ov').innerHTML = ''; leaveRoom(); };
 function top() {
-  topbar.innerHTML = `${['ms', 'en'].map(l => `<button class="ib ${S.lang === l ? 'on' : ''}" data-lang="${l}" aria-pressed="${S.lang === l}">${l === 'ms' ? 'BM' : 'EN'}</button>`).join('')}
+  topbar.innerHTML = `<div class="langsw" role="group" aria-label="Language / Bahasa"><span class="lt">${L('BAHASA', 'LANGUAGE')}</span>${['en', 'ms'].map(l => `<button class="${S.lang === l ? 'on' : ''}" data-lang="${l}" aria-pressed="${S.lang === l}">${l === 'ms' ? 'BM' : 'EN'}</button>`).join('')}</div>
     ${net ? '' : `<button class="ib icon" id="help" aria-label="${L('Cara bermain', 'How to play')}" title="${L('Cara bermain', 'How to play')}">${pix(HELP)}</button>
     <button class="ib icon" id="gear" aria-label="${L('Tetapan', 'Settings')}" title="${L('Tetapan', 'Settings')}">${pix(GEAR)}</button>`}`;
   topbar.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { S.lang = b.dataset.lang; Scene.lang = S.lang; document.documentElement.lang = S.lang; save(); redraw(); });
@@ -187,12 +188,15 @@ function home() {
     <div class="tag2">${L(`${DIFF[S.diff]} saat setiap soalan · jawapan betul = pecutan nitro`, `${DIFF[S.diff]} seconds a question · right answer = nitro boost`)}</div></div>`);
   app.innerHTML = `
     <div class="label">${L('PILIH CIKGU', 'PICK YOUR CIKGU')}</div>
-    <div class="cikgus">
-      ${BANK.subjects.map(s => `<button class="cikgu ${S.sub === s.id ? 'on' : ''}" data-sub="${s.id}" aria-pressed="${S.sub === s.id}"><img class="px" src="${teacher(s)}" alt=""><b>${subName(s)}</b><small>${s.langs.length > 1 ? 'BM · EN' : 'BM'} · ${count(s.id)}</small></button>`).join('')}
-      <button class="cikgu ${S.sub === 'all' ? 'on' : ''}" data-sub="all" aria-pressed="${S.sub === 'all'}"><img class="px" src="${avatar(0)}" alt=""><b>${L('Semua', 'All')}</b><small>${L('CAMPUR', 'MIXED')}</small></button>
-    </div>
+    ${(() => { const s = SUB[S.sub], k = SUBS.indexOf(S.sub); return `<div class="pick" role="group" aria-label="${L('Subjek', 'Subject')}">
+      <button class="arr" data-step="sub:-1" aria-label="${L('Subjek sebelum', 'Previous subject')}">◀</button>
+      <div class="cikgu on" aria-live="polite"><img class="px" src="${s ? teacher(s) : avatar(0)}" alt=""><b>${s ? subName(s) : L('Semua', 'All')}</b><small>${s ? `${s.langs.length > 1 ? 'BM · EN' : 'BM'} · ${count(s.id)}` : L('CAMPUR', 'MIXED')}</small><span class="dots" aria-hidden="true">${SUBS.map((_, j) => `<i class="${j === k ? 'f' : ''}"></i>`).join('')}</span></div>
+      <button class="arr" data-step="sub:1" aria-label="${L('Subjek seterusnya', 'Next subject')}">▶</button></div>`; })()}
     <div class="label">${L('TAHAP KESUKARAN', 'DIFFICULTY')}</div>
-    <div class="diffs" role="group" aria-label="${L('Tahap kesukaran', 'Difficulty')}">${DIFFS.map((d, k) => `<button class="diff ${S.diff === d ? 'on' : ''}" data-diff="${d}" aria-pressed="${S.diff === d}"><span class="pips" aria-hidden="true">${'<i class="f"></i>'.repeat(k + 1)}${'<i></i>'.repeat(2 - k)}</span><b>${diffName(d)}</b><small>${DIFF[d]} s ${L('setiap soalan', 'a question')}</small></button>`).join('')}</div>
+    ${(() => { const k = DIFFS.indexOf(S.diff); return `<div class="pick" role="group" aria-label="${L('Tahap kesukaran', 'Difficulty')}">
+      <button class="arr" data-step="diff:-1" aria-label="${L('Lebih mudah', 'Easier')}">◀</button>
+      <div class="diff on" aria-live="polite"><span class="pips" aria-hidden="true">${'<i class="f"></i>'.repeat(k + 1)}${'<i></i>'.repeat(2 - k)}</span><b>${diffName(S.diff)}</b><small>${DIFF[S.diff]} s ${L('setiap soalan', 'a question')}</small></div>
+      <button class="arr" data-step="diff:1" aria-label="${L('Lebih sukar', 'Harder')}">▶</button></div>`; })()}
     <button class="feat" data-m="party"><span class="t">${L('BARU · RAMAI PEMAIN', 'NEW · MULTIPLAYER')}</span><img class="px" src="${teacherFrames(SUB[S.sub] || BANK.subjects[0])[3].toDataURL()}" alt=""><span><b>${L('PARTI KELAS', 'CLASS PARTY')}</b><small>${L('2–6 pemain · dalam talian · kongsi kod bilik, jawab sebelum sumbu habis', '2–6 players · online · share a room code, answer before the fuse runs out')}</small></span><span class="n cap">▶</span></button>
     <button class="btn big" data-m="practice"><i>▶</i> ${L('MULA PECUT', 'START RACE')} <i>▶</i></button>
     <div class="modes2">
@@ -200,8 +204,10 @@ function home() {
       <button class="mcard" data-m="exam"><img class="px" src="${sprite('paper', { L: '#8ea3c4' })}" alt=""><span><b>${L('Ujian SPM', 'SPM Test')}</b><small>${L('10 objektif · gred anggaran', '10 objective · estimated grade')}</small></span><i>▶</i></button>
     </div>
     <p class="dim cap foot">${ba ? L('Rekod terjauh', 'Best distance') + ': ' + Scene.fmt(ba) + ' · ' + vehName(ba) : L('Tiada rekod lagi', 'No record yet')}</p>`;
-  app.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub; save(); Sound.click(); home(); });
-  app.querySelectorAll('[data-diff]').forEach(b => b.onclick = () => { S.diff = b.dataset.diff; save(); Sound.click(); home(); });
+  app.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { // ◀ ▶ cycle through subjects / difficulties
+    const [what, d] = b.dataset.step.split(':'), list = what === 'sub' ? SUBS : DIFFS, key = what === 'sub' ? 'sub' : 'diff';
+    S[key] = list[(list.indexOf(S[key]) + +d + list.length) % list.length]; save(); Sound.click(); home();
+  });
   const go = { practice: () => runRace('practice', pickPractice()), daily: () => runRace('daily', pickDaily()), exam: () => runExam(pickExam()), party: () => partySetup() };
   app.querySelectorAll('[data-m]').forEach(b => b.onclick = go[b.dataset.m]);
   if (!home.animated) { home.animated = true; tw(g => { g.from('.logo', { y: -80, opacity: 0, duration: .9, ease: 'bounce.out' }); g.from('.tag1,.tag2', { opacity: 0, y: 10, duration: .5, delay: .5, stagger: .12 }); g.from('#app > *', { opacity: 0, y: 24, duration: .45, delay: .3, stagger: .07, ease: 'back.out(1.6)' }); }); }

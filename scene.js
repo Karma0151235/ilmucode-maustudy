@@ -50,13 +50,13 @@ const Scene = (() => {
     { at: 0, ms: 'Kampung', en: 'Village', top: '#7ec8f0', bot: '#ffe2b0', tint: null },
     { at: 2000, ms: 'Bandar', en: 'City', top: '#5fb4ec', bot: '#d2f0ff', tint: null },
     { at: 5000, ms: 'Pantai', en: 'Coast', top: '#49a6e0', bot: '#c4ecf7', tint: null },
-    { at: 8000, ms: 'Tanah Tinggi', en: 'Highlands', top: '#3c3f8f', bot: '#ff9a62', tint: 'rgba(255,120,60,.10)' },
-    { at: 10500, ms: 'Tapak Pelancaran', en: 'Launch Site', top: '#05061a', bot: '#26306e', tint: 'rgba(10,20,70,.30)' },
+    { at: 8000, ms: 'Tanah Tinggi', en: 'Highlands', top: '#3c3f8f', bot: '#ff9a62', tint: 'rgba(255,120,60,.10)', dusk: true },
+    { at: 10500, ms: 'Tapak Pelancaran', en: 'Launch Site', top: '#05061a', bot: '#26306e', tint: 'rgba(10,20,70,.30)', night: true },
   ];
   const XF = 700; // crossfade length in metres
-  function zoneWeights(d) {
-    let i = 0; while (i + 1 < ZONES.length && d >= ZONES[i + 1].at) i++;
-    const n = ZONES[i + 1], k = n ? Math.max(0, (d - (n.at - XF)) / XF) : 0;
+  function zoneWeights(d, Z = ZONES) {
+    let i = 0; while (i + 1 < Z.length && d >= Z[i + 1].at) i++;
+    const n = Z[i + 1], k = n ? Math.max(0, (d - (n.at - XF)) / XF) : 0;
     return k > 0 ? [[i, 1 - k], [i + 1, k]] : [[i, 1]];
   }
 
@@ -84,7 +84,7 @@ const Scene = (() => {
 
   // ---------- state ----------
   let W = 0, H = 0, PX = 3, Vx = 0, Vy = 0, t = 0, last = 0, cruise = 0, wheelA = 0;
-  let alt = 0, subCur = null, subPrev = null, subK = 1;
+  let Z = ZONES, alt = 0, subCur = null, subPrev = null, subK = 1;
   let dist = 0, target = 0, shown = 0, pop = 0, shakeP = 0, tens = 0, flash = 0, flashCol = '255,255,255', lunge = 0, slide = 0, emitAcc = 0, stalled = 0;
   const parts = [], texts = [];
   const api = { lang: 'ms', onUpgrade: null, custom: null, VEH, ZONES, tierAt, sprite, mix };
@@ -214,6 +214,150 @@ const Scene = (() => {
   };
   function drawSubject(id, a, hy, sc) { cx.globalAlpha = a; SUBJ[id](hy, sc); cx.globalAlpha = 1; }
 
+  // ---------- themed worlds: a subject can replace the road's zones with its own eras ----------
+  // Pixel-art rules used here: hue-shifted ramps (light warms toward yellow, shadow cools toward blue),
+  // atmospheric perspective (far layers fade toward the horizon colour, less contrast), silhouettes first,
+  // detail only on near layers, checker dither for soft transitions.
+  let HZ = '#ffe2b0'; // horizon colour this frame, set in frame()
+  const lite = (c, k) => mix(mix(c, '#fff1b8', k * .5), '#ffffff', k * .2);
+  const dark = (c, k) => mix(mix(c, '#232a5c', k * .55), '#000000', k * .2);
+  const fogc = (c, d) => mix(c, HZ, d);
+  function dith(x, y, w, h, c, phase = 0) { cx.fillStyle = c; for (let j = 0; j < h; j++) for (let i = (j + phase) & 1; i < w; i += 2) cx.fillRect(Math.round(x + i), Math.round(y + j), 1, 1); }
+  // A lit block: highlight on the left edge and top, shadow on the right edge (light from the upper left).
+  function blk(x, y, w, h, c) { rect(x, y, w, h, c); rect(x, y, Math.max(1, w * .18), h, lite(c, .35)); rect(x + w - Math.max(1, w * .22), y, Math.max(1, w * .22), h, dark(c, .3)); rect(x, y, w, 1, lite(c, .55)); }
+  const ridgeFill = (hy, sc, f, amp, off, col, a = .011, top) => { for (let x = 0; x < W; x++) { const y = hy - off - ridge(x + sc * f, a, a * 2.4, a * 5.6) * amp; rect(x, y, 1, hy - y, col); if (top) rect(x, y, 1, 1, top); } };
+  function tri(cxp, base, h, w, c) { for (let k = 0; k < h; k++) { const half = (w / 2) * (1 - k / h); rect(cxp - half, base - k, half, 1, lite(c, .25)); rect(cxp, base - k, half, 1, dark(c, .25)); } } // lit left face, shaded right face
+  function flag(x, y, sc) { // Jalur Gemilang, waving
+    for (let i = 0; i < 16; i++) { const wv = Math.round(Math.sin(t * 6 + i * .5) * 1.2);
+      for (let j = 0; j < 10; j++) rect(x + i, y + j + wv, 1, 1, i < 7 && j < 5 ? (Math.hypot(i - 3, j - 2.2) < 2 && i < 4 ? '#ffd23f' : '#1d3a8a') : j % 2 ? '#f4f4f0' : '#d62828'); }
+    rect(x - 1, y, 1, 26, '#c9d1dc');
+  }
+
+  const THEMES = {
+    sejarah: [
+      { at: 0, ms: 'Zaman Prasejarah', en: 'Prehistoric Age', top: '#8db4d6', bot: '#f2d6a2',
+        far(hy, sc) { // limestone karst towers like Gua Niah, fading into haze
+          for (const [f, amp, off, k, a] of [[.08, 26, 52, .55, .02], [.16, 20, 34, .35, .028]]) for (let x = 0; x < W; x++) {
+            const wx = x + sc * f, h = Math.max(0, ridge(wx, a, a * 2.1, a * 4.7)) * amp * 1.6, y = hy - off - h;
+            rect(x, y, 1, hy - y, fogc('#7f8f86', k)); if (h > 4 && (wx | 0) % 7 === 0) rect(x, y + 3, 1, h * .6, fogc('#5e6e66', k)); // vertical rock streaks
+          }
+          ridgeFill(hy, sc, .3, 6, 10, '#4f7a4a', .03, '#6f9a5a');
+          eachX(180, sc * .3, 70, x => { // cave mouth with firelight inside
+            disc(x + 30, hy - 40, 26, '#8c8a7a'); rect(x + 4, hy - 40, 52, 40, '#8c8a7a'); rect(x + 4, hy - 40, 8, 40, lite('#8c8a7a', .3)); rect(x + 48, hy - 40, 8, 40, dark('#8c8a7a', .35));
+            disc(x + 30, hy - 14, 13, '#1c1612'); rect(x + 17, hy - 14, 26, 14, '#1c1612');
+            const fl = .5 + .5 * Math.sin(t * 9) * Math.sin(t * 13); cx.globalAlpha *= .5 + fl * .4; disc(x + 30, hy - 6, 7, '#ff9f1c'); cx.globalAlpha /= .5 + fl * .4;
+            for (const [px, py, c] of [[22, 30, '#b5502f'], [36, 34, '#b5502f'], [28, 26, '#e9c46a']]) rect(x + px, hy - py, 3, 2, c); // ochre cave paintings
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .3) { // campfire with smoke
+            for (let i = 0; i < 5; i++) rect(x + 2 + i * 3, ry - 3 + (i % 2), 4, 2, '#5c4033');
+            const f = Math.sin(t * 14 + p.k * 9); disc(x + 9, ry - 6, 3 + (f > 0 ? 1 : 0), '#ff9f1c'); disc(x + 9, ry - 7, 2, '#ffd23f'); rect(x + 9, ry - 11 - (f > 0 ? 1 : 0), 1, 2, '#fff3a3');
+            for (let k = 0; k < 4; k++) { const age = (t * .5 + k / 4) % 1; dith(x + 8 + age * 6, ry - 14 - age * 22, 3 + age * 3, 3, mix('#9a9aa8', HZ, age)); }
+          } else if (p.k < .65) { // batu hidup (menhirs)
+            for (const [dx, h] of [[0, 18], [9, 26], [18, 14]]) { blk(x + dx, ry - h, 6, h, '#8d8f86'); rect(x + dx + 1, ry - h - 1, 4, 1, '#a9ab9f'); }
+          } else { // tree fern
+            rect(x + 9, ry - 20, 2, 20, '#5c4033');
+            for (const s of [-1, 1]) for (let k = 0; k < 10; k++) rect(x + 10 + s * k, ry - 20 + (k * k) / 12, 1, 2, k % 2 ? '#2f8a4e' : '#3fae62');
+          }
+        } },
+      { at: 2000, ms: 'Tamadun Awal', en: 'Early Civilisations', top: '#5fa8de', bot: '#f7deac',
+        far(hy, sc) {
+          ridgeFill(hy, sc, .06, 8, 12, fogc('#e2b874', .45), .012);
+          eachX(60, sc * .12, 220, x => { tri(x + 50, hy - 12, 70, 140, fogc('#e0b56b', .3)); tri(x + 150, hy - 12, 46, 92, fogc('#e0b56b', .4)); for (let k = 8; k < 66; k += 6) rect(x + 50 - 70 * (1 - k / 70), hy - 12 - k, 140 * (1 - k / 70), 1, fogc('#c99a52', .3)); });
+          eachX(400, sc * .22, 120, x => { // ziggurat: stepped tiers with a stair
+            for (let k = 0; k < 4; k++) blk(x + k * 10, hy - 18 - k * 12, 110 - k * 20, 12, fogc('#c48a4f', .15));
+            for (let k = 0; k < 46; k += 2) rect(x + 52, hy - 4 - k, 6, 1, '#e8c08a');
+          });
+          ridgeFill(hy, sc, .3, 5, 4, '#e9c58c', .025, '#f6dcae');
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .5) { // date palm
+            const h = 28 + p.k * 16; for (let i = 0; i < h; i++) rect(x + 9, ry - i, 3, 1, i % 3 ? '#9a6a3a' : '#7a5230');
+            for (const [dx, dy] of [[-10, 4], [-7, 7], [9, 4], [11, 7], [-4, -2], [5, -2]]) for (let k = 0; k < 9; k++) rect(x + 10 + dx * k / 9, ry - h + dy * k / 9 + k * k / 16, 2, 1, k > 5 ? '#4f8f3a' : '#3f7a2e');
+            for (const dx of [8, 11]) disc(x + dx, ry - h + 3, 1, '#b5502f');
+          } else if (p.k < .75) { // obelisk with hieroglyph marks
+            blk(x + 6, ry - 34, 8, 34, '#d8b27a'); tri(x + 10, ry - 34, 5, 8, '#f0cf8f'); for (let k = 0; k < 5; k++) rect(x + 9, ry - 30 + k * 6, 2, 2, '#8a6a3a');
+          } else { blk(x + 2, ry - 9, 9, 9, '#c06a3a'); blk(x + 13, ry - 7, 7, 7, '#a85a30'); rect(x + 4, ry - 11, 5, 2, '#c06a3a'); } // clay jars
+        } },
+      { at: 5000, ms: 'Yunani & Rom', en: 'Greece & Rome', top: '#4a9be0', bot: '#dcefff',
+        far(hy, sc) {
+          rect(0, hy - 22, W, 22, fogc('#2f7fc0', .25)); dith(0, hy - 22, W, 2, fogc('#8fc6ee', .2));
+          for (let i = 0; i < 30; i++) { const x = ((i * 61 - sc * .1) % W + W) % W; rect(x, hy - 20 + (i * 7) % 16, 3, 1, '#bfe2ff'); }
+          ridgeFill(hy - 18, sc, .1, 10, 0, fogc('#6f8f5e', .35), .02);
+          eachX(80, sc * .2, 200, x => { // Colosseum: three arcaded tiers, the broken side lower
+            const base = hy - 6;
+            for (let tier = 0; tier < 3; tier++) { const y = base - 16 * (tier + 1), w = 180 - (tier === 2 ? 60 : 0);
+              rect(x, y, w, 16, fogc('#d9b98a', .2)); rect(x, y, w, 2, fogc('#efd6ae', .15));
+              for (let ax = x + 6; ax < x + w - 8; ax += 14) { disc(ax + 4, y + 7, 4, fogc('#7a5c3e', .25)); rect(ax, y + 7, 9, 9, fogc('#7a5c3e', .25)); }
+            }
+          });
+        },
+        mid(hy, sc) {
+          eachX(300, sc * .38, 120, x => { // Greek temple: pediment, fluted columns, steps
+            const b = hy - 2; blk(x - 6, b - 6, 112, 6, '#e8e4da'); blk(x - 2, b - 10, 104, 4, '#f2efe6');
+            for (let k = 0; k < 7; k++) { const cxp = x + 4 + k * 15; rect(cxp, b - 44, 8, 34, '#f4f1e8'); rect(cxp, b - 44, 2, 34, '#ffffff'); rect(cxp + 6, b - 44, 2, 34, '#c9c3b4'); rect(cxp + 3, b - 44, 1, 34, '#dcd7ca'); rect(cxp - 1, b - 46, 10, 2, '#e2ddd0'); }
+            rect(x - 2, b - 52, 104, 6, '#e8e4da'); rect(x - 2, b - 52, 104, 1, '#ffffff'); tri(x + 50, b - 52, 14, 108, '#efeae0');
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .55) { const h = 30 + p.k * 20; for (let i = 0; i < h; i++) { const w2 = Math.round(Math.sin(Math.min(1, i / h * 1.3) * 3.1) * 4) + 1; rect(x + 10 - w2, ry - i, w2 * 2, 1, i % 4 ? '#2d5a34' : '#22482a'); } rect(x + 9, ry - 3, 2, 3, '#5c4033'); } // cypress
+          else if (p.k < .8) { blk(x + 4, ry - 22 + (p.k * 30 | 0) % 8, 9, 22 - (p.k * 30 | 0) % 8, '#ece8de'); rect(x + 2, ry - 3, 13, 3, '#d8d2c4'); } // broken column
+          else { disc(x + 9, ry - 9, 5, '#c0673a'); rect(x + 7, ry - 17, 4, 4, '#c0673a'); rect(x + 6, ry - 17, 6, 1, '#a85a30'); rect(x + 5, ry - 10, 8, 1, '#1b1b22'); } // amphora
+        } },
+      { at: 8000, ms: 'Kesultanan Melayu Melaka', en: 'Melaka Sultanate', top: '#4f8fd0', bot: '#ffd59a', dusk: true,
+        far(hy, sc) {
+          rect(0, hy - 26, W, 26, fogc('#2f86b8', .2));
+          for (let i = 0; i < 36; i++) { const x = ((i * 53 - sc * .15 + Math.sin(t + i) * 2) % W + W) % W; rect(x, hy - 24 + (i * 7) % 22, 3 + i % 3, 1, '#ffe2a8'); }
+          eachX(120, sc * .18, 60, x => { // jong: hull, two masts, battened junk sails
+            const y = hy - 14 + Math.round(Math.sin(t * 1.5 + x) * 1);
+            for (let k = 0; k < 7; k++) rect(x + k, y + k, 50 - k * 2, 1, k < 2 ? '#8a5a30' : '#5c3a1e');
+            for (const [mx, h] of [[16, 34], [32, 26]]) { rect(x + mx, y - h, 1, h, '#3b2a1e'); for (let k = 0; k < h - 4; k += 4) rect(x + mx - 8, y - h + 2 + k, 16 - (k > h / 2 ? 2 : 0), 3, k % 8 ? '#c9814a' : '#b06a38'); }
+          });
+          ridgeFill(hy - 24, sc, .1, 12, 0, fogc('#4f7a4a', .35), .015);
+        },
+        mid(hy, sc) {
+          eachX(320, sc * .38, 130, x => { // istana: stilts, timber walls, tiered roofs
+            const b = hy - 2;
+            for (let k = 0; k < 8; k++) rect(x + 6 + k * 15, b - 12, 3, 12, '#4a2c16');
+            blk(x, b - 34, 124, 22, '#a86a38'); for (let k = 0; k < 9; k++) rect(x + 8 + k * 13, b - 28, 5, 10, '#3b2416');
+            for (const [y, w, h] of [[b - 34, 136, 14], [b - 48, 100, 12], [b - 60, 64, 10]]) for (let k = 0; k < h; k++) rect(x + 62 - w / 2 + k * 1.6, y - k, w - k * 3.2, 1, k % 3 ? '#6b3a1e' : '#4a2814');
+            rect(x + 61, b - 76, 2, 6, '#ffd23f');
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .6) { const h = 26 + p.k * 14, lean = p.k > .3 ? 1 : -1; for (let i = 0; i < h; i++) rect(x + 6 + Math.round(Math.sin(i / h * 1.6) * 4 * lean), ry - i, 3, 1, i % 4 ? '#8a6a45' : '#6f5236');
+            const tx = x + 6 + Math.round(Math.sin(1.6) * 4 * lean), ty = ry - h; for (const [dx, dy] of [[-9, 3], [-6, 5], [7, 3], [10, 5], [-3, -2], [4, -2]]) for (let k = 0; k < 8; k++) rect(tx + 1 + dx * k / 8, ty + dy * k / 8 + k * k / 14, 2, 1, '#2f9e4f'); }
+          else { rect(x + 8, ry - 22, 2, 22, '#4a2c16'); const f = .6 + .4 * Math.sin(t * 10 + p.k * 5); disc(x + 9, ry - 24, 2, '#ffd23f'); cx.globalAlpha *= .3 * f; disc(x + 9, ry - 24, 6, '#ffb703'); cx.globalAlpha /= .3 * f; } // pelita lamp post
+        } },
+      { at: 10500, ms: 'Merdeka & Malaysia', en: 'Merdeka & Malaysia', top: '#26306e', bot: '#ff9a6b', night: true,
+        far(hy, sc) {
+          eachX(40, sc * .1, 260, x => { // KL skyline: twin towers + KL Tower, lit windows
+            const TH = Math.min(110, hy * .62); for (const tx of [x + 60, x + 86]) { for (let k = 0; k < 6; k++) rect(tx + k, hy - TH + k * 4, 14 - k * 2, TH - k * 4, fogc('#3a4370', .25)); rect(tx + 6, hy - TH - 14, 2, 14, '#c9d1dc'); for (let wy = hy - TH + 10; wy < hy - 4; wy += 4) rect(tx + 3, wy, 8, 1, (wy * 7 + tx) % 5 < 2 ? '#ffe9a8' : '#59607a'); }
+            rect(x + 74, hy - TH * .58, 12, 3, '#59607a');
+            rect(x + 180, hy - 96, 4, 96, fogc('#4a527e', .3)); disc(x + 182, hy - 96, 6, fogc('#5d6690', .25)); rect(x + 181, hy - 112, 2, 14, '#c9d1dc'); if ((t * 2) % 2 < 1) rect(x + 181, hy - 113, 2, 2, '#ff4d5e');
+            for (let bx = x; bx < x + 240; bx += 22) { const h = 20 + ((bx * 13) % 30); rect(bx, hy - h, 18, h, fogc('#2c3458', .2)); for (let wy = hy - h + 3; wy < hy - 2; wy += 4) rect(bx + 3, wy, 12, 1, (wy + bx) % 3 ? '#3e4870' : '#ffd98a'); }
+          });
+          if (!calm) for (let k = 0; k < 2; k++) { const ph = (t * .35 + k * .5) % 1, fx = ((k * 211 + Math.floor(t * .35 + k * .5) * 97) % W), fy = 30 + k * 14; // fireworks
+            if (ph < .25) rect(fx, Vy - ph / .25 * (Vy - fy), 1, 3, '#fff3a3'); else for (let a = 0; a < 12; a++) { const r = (ph - .25) * 50; rect(fx + Math.cos(a * .52) * r, fy + Math.sin(a * .52) * r + (ph - .25) * 12, 2, 2, ['#ffd23f', '#ff6bcb', '#a8e6ff'][a % 3]); } }
+        },
+        mid(hy, sc) {
+          eachX(300, sc * .38, 150, x => { // Bangunan Sultan Abdul Samad: brick, white bands, arches, copper domes, clock tower
+            const b = hy - 2; blk(x, b - 30, 140, 30, '#b5502f');
+            for (let k = 0; k < 140; k += 4) rect(x + k, b - 30, 2, 1, '#f4f1e8'); rect(x, b - 18, 140, 2, '#f4f1e8');
+            for (let k = 6; k < 134; k += 10) { disc(x + k + 3, b - 10, 3, '#3b2416'); rect(x + k, b - 10, 7, 8, '#3b2416'); }
+            for (const dx of [10, 126]) { blk(x + dx - 6, b - 46, 12, 16, '#b5502f'); disc(x + dx, b - 48, 6, '#3fa37e'); rect(x + dx, b - 58, 1, 5, '#ffd23f'); }
+            blk(x + 62, b - 74, 16, 44, '#b5502f'); rect(x + 62, b - 50, 16, 2, '#f4f1e8'); disc(x + 70, b - 64, 4, '#f4f1e8'); rect(x + 70, b - 66, 1, 2, '#1b1b22'); rect(x + 70, b - 64, 2, 1, '#1b1b22');
+            disc(x + 70, b - 78, 8, '#3fa37e'); disc(x + 68, b - 80, 3, '#7fd3b0'); rect(x + 70, b - 92, 1, 6, '#ffd23f');
+          });
+        },
+        props(ry, sc, p, x) {
+          if (p.k < .5) flag(x + 4, ry - 26, sc);
+          else { rect(x + 4, ry - 30, 2, 30, '#59607a'); rect(x + 4, ry - 30, 8, 2, '#59607a'); rect(x + 10, ry - 29, 4, 2, '#fff3a3'); cx.globalAlpha *= .25; disc(x + 12, ry - 26, 6, '#ffe9a8'); cx.globalAlpha /= .25; }
+        } },
+    ],
+  };
+
   function drawProps(z, a, ry, sc) { // roadside objects, full speed
     cx.globalAlpha = a;
     for (const p of props) eachX(p.x, sc, 30, x => {
@@ -281,11 +425,13 @@ const Scene = (() => {
     if (api.custom) { cx.fillStyle = '#10131c'; cx.fillRect(-10, -10, W + 20, H + 20); api.custom(cx, W, H, dt, t, PX); } else {
 
     // sky: blend zone gradients
-    zw = zoneWeights(dist);
-    const top = zw.reduce((c, [i, w], k) => k ? mix(c, ZONES[i].top, w) : ZONES[i].top, ''), bot = zw.reduce((c, [i, w], k) => k ? mix(c, ZONES[i].bot, w) : ZONES[i].bot, '');
+    Z = (subCur && THEMES[subCur]) || ZONES; // a themed subject brings its own eras
+    zw = zoneWeights(dist, Z);
+    const top = zw.reduce((c, [i, w], k) => k ? mix(c, Z[i].top, w) : Z[i].top, ''), bot = zw.reduce((c, [i, w], k) => k ? mix(c, Z[i].bot, w) : Z[i].bot, '');
+    HZ = bot;
     const g = cx.createLinearGradient(0, 0, 0, Vy); g.addColorStop(0, top); g.addColorStop(1, bot);
     cx.fillStyle = g; cx.fillRect(-10, -10, W + 20, Vy + 20);
-    const night = zw.reduce((s, [i, w]) => s + (i === 4 ? w : 0), 0), dusk = zw.reduce((s, [i, w]) => s + (i === 3 ? w : 0), 0);
+    const night = zw.reduce((s, [i, w]) => s + (Z[i].night ? w : 0), 0), dusk = zw.reduce((s, [i, w]) => s + (Z[i].dusk ? w : 0), 0);
     if (night > 0) for (const s of stars) eachX(s.x, cruise * .01, 2, x => { cx.globalAlpha = night * (.4 + .6 * Math.abs(Math.sin(t * 2 + s.b * 9))); rect(x, s.y * (Vy - 40), s.b > .85 ? 2 : 1, s.b > .85 ? 2 : 1, '#ffffff'); });
     cx.globalAlpha = 1;
     // sun / moon with glow
@@ -297,11 +443,13 @@ const Scene = (() => {
     for (const c of clouds) eachX(c.x, cruise * c.f + t * 3, c.s.width, x => { cx.globalAlpha = 1 - night * .7; cx.drawImage(c.s, x, Math.round(8 + c.y * (Vy * .5))); });
     cx.globalAlpha = 1;
     // far + props, cross-faded between zones
-    for (const [i, w] of zw) drawFar(i, w, Vy - 2, cruise);
-    if (subPrev && subK < 1) drawSubject(subPrev, 1 - subK, Vy - 2, cruise);
-    if (subCur) drawSubject(subCur, subK, Vy - 2, cruise);
-    for (const [i, w] of zw) { const tz = ZONES[i].tint; if (tz) { cx.globalAlpha = w; rect(-10, 0, W + 20, Vy, tz); cx.globalAlpha = 1; } }
-    for (const [i, w] of zw) drawProps(i, w, Vy, cruise);
+    for (const [i, w] of zw) { const z = Z[i]; if (z.far) { cx.globalAlpha = w; z.far(Vy - 2, cruise); if (z.mid) { z.mid(Vy - 2, cruise); z.mid(Vy - 2, cruise + 840); /* twice per tile so a landmark is usually on screen */ } cx.globalAlpha = 1; } else drawFar(i, w, Vy - 2, cruise); }
+    if (Z === ZONES) { // landmark layer only on the default road; themed subjects draw their own
+      if (subPrev && subK < 1 && !THEMES[subPrev]) drawSubject(subPrev, 1 - subK, Vy - 2, cruise);
+      if (subCur && !THEMES[subCur]) drawSubject(subCur, subK, Vy - 2, cruise);
+    }
+    for (const [i, w] of zw) { const tz = Z[i].tint; if (tz) { cx.globalAlpha = w; rect(-10, 0, W + 20, Vy, tz); cx.globalAlpha = 1; } }
+    for (const [i, w] of zw) { const z = Z[i]; if (z.props) { cx.globalAlpha = w; for (const p of props) eachX(p.x, cruise, 30, x => z.props(Vy, cruise, p, x)); cx.globalAlpha = 1; } else drawProps(i, w, Vy, cruise); }
 
     // road, kerb and the deep ground the UI sits on
     rect(-10, Vy, W + 20, 18, '#3b3e48');
@@ -372,7 +520,7 @@ const Scene = (() => {
     if (ea) {
       ea.textContent = fmt(dist);
       const ev = document.getElementById('veh'), nb = document.getElementById('nextbar'), nt = document.getElementById('nexttxt'), n = VEH[shown + 1];
-      if (ev) ev.textContent = name(v) + ' · ' + name(ZONES[zw[zw.length - 1][0]]);
+      if (ev) ev.textContent = name(v) + ' · ' + name(Z[zw[zw.length - 1][0]]);
       if (nb) nb.style.width = (n ? Math.min(100, (dist - v.at) / (n.at - v.at) * 100) : 100) + '%';
       if (nt) nt.textContent = n ? `${api.lang === 'en' ? 'Next' : 'Seterusnya'}: ${name(n)} · ${fmt(n.at - dist)}` : (api.lang === 'en' ? 'Top speed!' : 'Laju maksimum!');
     }
