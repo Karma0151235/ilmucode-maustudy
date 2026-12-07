@@ -65,10 +65,16 @@ button,input,textarea{font:inherit;font-size:17px}
 .big{width:100%;font-size:clamp(20px,3.4vw,30px);min-height:74px;margin-top:16px;letter-spacing:.2em}
 .big i{font-style:normal;display:inline-block;animation:nudge .6s steps(2) infinite}@keyframes nudge{50%{transform:translateX(5px)}}
 :focus-visible{outline:3px dashed var(--yel);outline-offset:3px}
-.picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.picks>div{display:flex;flex-direction:column}.picks .label{margin-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.picks .pick{flex:1}
-.pick{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:6px;align-items:stretch}
-.pick .cikgu,.pick .diff{min-height:118px;justify-content:center;padding:8px 4px}.pick .cikgu img{width:56px;height:56px}
-@media (max-width:480px){.picks{gap:8px}.picks .label{letter-spacing:.12em;font-size:9px}.pick{grid-template-columns:30px minmax(0,1fr) 30px;gap:4px}.pick .arr{font-size:14px}.pick .cikgu,.pick .diff{min-height:104px}.pick .cikgu img{width:44px;height:44px}.pick .cikgu b,.pick .diff b{font-size:11px}.pick small{font-size:9px}}
+.picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.picks .label{margin-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick{display:flex;align-items:center;gap:8px;padding:6px;background:rgba(16,19,28,.8);border:2px solid var(--yel);box-shadow:0 0 0 2px var(--ink),0 4px 0 var(--ink)}
+.pick .arr{flex:none;width:40px;height:40px;font:700 14px Silkscreen,monospace;color:var(--ink);background:var(--yel);border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.pick .arr:hover{filter:brightness(1.1)}.pick .arr:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.pick .pv{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:10px}
+.pick .pv img{width:40px;height:40px;flex:none}.pick .pv span:last-child{display:flex;flex-direction:column;min-width:0}
+.pick .pv b{font:700 14px Silkscreen,monospace;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick .pv small{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick .pips{display:flex;gap:3px;flex:none}.pick .pips i{width:10px;height:10px;background:#2f3c52}.pick .pips i.f{background:var(--yel)}
+@media (max-width:560px){.picks{gap:6px}.picks .label{font-size:9px;letter-spacing:.1em}.pick{gap:4px;padding:4px}.pick .arr{width:24px;height:36px;font-size:10px}.pick .pv{gap:5px}.pick .pv img{display:none}.pick .pv b{font-size:10px;letter-spacing:.02em}.pick .pv small{font-size:9px}.pick .pips i{width:6px;height:6px}}
 .pick .arr{font:700 22px Silkscreen,monospace;color:var(--ink);background:var(--yel);border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);cursor:pointer;min-height:44px}
 .pick .arr:hover{filter:brightness(1.1)}.pick .arr:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .pick .cikgu,.pick .diff{cursor:default}.pick .dots{display:flex;gap:4px;margin-top:4px}.pick .dots i{width:6px;height:6px;background:#2f3c52}.pick .dots i.f{background:var(--yel)}

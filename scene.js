@@ -405,7 +405,7 @@ const Scene = (() => {
     }
     const v = VEH[shown], sc = 2;
     const base = (stalled > 0 ? 4 : v.spd) * (calm ? .4 : 1);
-    alt += (Math.min(v.fly || 0, Vy * .4) - alt) * Math.min(1, dt * 1.6); // take off / land smoothly
+    alt += (Math.min(v.fly || 0, Vy * .4, api.home ? 12 : 1e9) - alt) * Math.min(1, dt * 1.6); // take off / land smoothly
     subK = Math.min(1, subK + dt * 1.2);
     cruise += (base + boostV) * dt;
     wheelA += (base + boostV) * dt / 6;

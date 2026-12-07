@@ -138,7 +138,7 @@ function setCount(left, on, T = 10) {
 
 // ---------- Screen plumbing ----------
 let tick = null, later = null, redraw = () => {};
-const stop = () => { clearInterval(tick); clearTimeout(later); tick = later = null; document.onkeydown = null; Scene.tension(0); Scene.custom = null; $('#ov').innerHTML = ''; leaveRoom(); };
+const stop = () => { Scene.home = false; clearInterval(tick); clearTimeout(later); tick = later = null; document.onkeydown = null; Scene.tension(0); Scene.custom = null; $('#ov').innerHTML = ''; leaveRoom(); };
 function top() {
   topbar.innerHTML = `<div class="langsw" role="group" aria-label="Language / Bahasa"><span class="lt">${L('BAHASA', 'LANGUAGE')}</span>${['en', 'ms'].map(l => `<button class="${S.lang === l ? 'on' : ''}" data-lang="${l}" aria-pressed="${S.lang === l}">${l === 'ms' ? 'BM' : 'EN'}</button>`).join('')}</div>
     ${net ? '' : `<button class="ib icon" id="help" aria-label="${L('Cara bermain', 'How to play')}" title="${L('Cara bermain', 'How to play')}">${pix(HELP)}</button>
@@ -180,23 +180,23 @@ function advancer(go) {
 
 // ---------- Home ----------
 function home() {
-  stop(); redraw = home; top(); Scene.subject = S.sub;
+  stop(); redraw = home; top(); Scene.subject = S.sub; Scene.home = true; // fly low so the logo stays clear
   const p = P(), done = p.daily[today()], ba = p.bestAlt;
   if (home.fresh !== false) calmScene(ba); home.fresh = false;
   sky('home', `<div class="hero"><h1 class="logo">MAU<span>STUDY</span></h1>
     <div class="tag1">${L('ULANG KAJI SPM · PECUT KE A+', 'SPM REVISION · RACE TO A+')}</div>
     <div class="tag2">${L(`${DIFF[S.diff]} saat setiap soalan · jawapan betul = pecutan nitro`, `${DIFF[S.diff]} seconds a question · right answer = nitro boost`)}</div></div>`);
   app.innerHTML = `
-    <div class="picks"><div><div class="label">${L('PILIH CIKGU', 'PICK YOUR CIKGU')}</div>
-    ${(() => { const s = SUB[S.sub], k = SUBS.indexOf(S.sub); return `<div class="pick" role="group" aria-label="${L('Subjek', 'Subject')}">
-      <button class="arr" data-step="sub:-1" aria-label="${L('Subjek sebelum', 'Previous subject')}">◀</button>
-      <div class="cikgu on" aria-live="polite"><img class="px" src="${s ? teacher(s) : avatar(0)}" alt=""><b>${s ? subName(s) : L('Semua', 'All')}</b><small>${s ? `${s.langs.length > 1 ? 'BM · EN' : 'BM'} · ${count(s.id)}` : L('CAMPUR', 'MIXED')}</small><span class="dots" aria-hidden="true">${SUBS.map((_, j) => `<i class="${j === k ? 'f' : ''}"></i>`).join('')}</span></div>
-      <button class="arr" data-step="sub:1" aria-label="${L('Subjek seterusnya', 'Next subject')}">▶</button></div>`; })()}</div>
-    <div><div class="label">${L('TAHAP KESUKARAN', 'DIFFICULTY')}</div>
-    ${(() => { const k = DIFFS.indexOf(S.diff); return `<div class="pick" role="group" aria-label="${L('Tahap kesukaran', 'Difficulty')}">
-      <button class="arr" data-step="diff:-1" aria-label="${L('Lebih mudah', 'Easier')}">◀</button>
-      <div class="diff on" aria-live="polite"><span class="pips" aria-hidden="true">${'<i class="f"></i>'.repeat(k + 1)}${'<i></i>'.repeat(2 - k)}</span><b>${diffName(S.diff)}</b><small>${DIFF[S.diff]} s ${L('setiap soalan', 'a question')}</small></div>
-      <button class="arr" data-step="diff:1" aria-label="${L('Lebih sukar', 'Harder')}">▶</button></div>`; })()}</div></div>
+    <div class="picks">
+      ${(() => { const sb = SUB[S.sub]; return `<div><div class="label">${L('PILIH CIKGU', 'PICK YOUR CIKGU')}</div><div class="pick" role="group" aria-label="${L('Subjek', 'Subject')}">
+        <button class="arr" data-step="sub:-1" aria-label="${L('Subjek sebelum', 'Previous subject')}">◀</button>
+        <div class="pv" aria-live="polite"><img class="px" src="${sb ? teacher(sb) : avatar(0)}" alt=""><span><b>${sb ? subName(sb) : L('Semua', 'All')}</b><small>${sb ? `${sb.langs.length > 1 ? 'BM · EN' : 'BM'} · ${count(sb.id)} ${L('soalan', 'questions')}` : L('Campur semua subjek', 'All subjects mixed')}</small></span></div>
+        <button class="arr" data-step="sub:1" aria-label="${L('Subjek seterusnya', 'Next subject')}">▶</button></div></div>`; })()}
+      ${(() => { const k = DIFFS.indexOf(S.diff); return `<div><div class="label">${L('TAHAP KESUKARAN', 'DIFFICULTY')}</div><div class="pick" role="group" aria-label="${L('Tahap kesukaran', 'Difficulty')}">
+        <button class="arr" data-step="diff:-1" aria-label="${L('Lebih mudah', 'Easier')}">◀</button>
+        <div class="pv" aria-live="polite"><span class="pips" aria-hidden="true">${'<i class="f"></i>'.repeat(k + 1)}${'<i></i>'.repeat(2 - k)}</span><span><b>${diffName(S.diff)}</b><small>${DIFF[S.diff]} s ${L('setiap soalan', 'a question')}</small></span></div>
+        <button class="arr" data-step="diff:1" aria-label="${L('Lebih sukar', 'Harder')}">▶</button></div></div>`; })()}
+    </div>
     <button class="feat" data-m="party"><span class="t">${L('BARU · RAMAI PEMAIN', 'NEW · MULTIPLAYER')}</span><img class="px" src="${teacherFrames(SUB[S.sub] || BANK.subjects[0])[3].toDataURL()}" alt=""><span><b>${L('PARTI KELAS', 'CLASS PARTY')}</b><small>${L('2–6 pemain · dalam talian · kongsi kod bilik, jawab sebelum sumbu habis', '2–6 players · online · share a room code, answer before the fuse runs out')}</small></span><span class="n cap">▶</span></button>
     <button class="btn big" data-m="practice"><i>▶</i> ${L('MULA PECUT', 'START RACE')} <i>▶</i></button>
     <div class="modes2">
