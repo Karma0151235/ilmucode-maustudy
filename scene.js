@@ -35,9 +35,9 @@ const Scene = (() => {
     { ms: 'Motosikal', spd: 42, en: 'Motorbike', at: 2600, A: '#e63946', H: '#f4f4f0', pal: RIDE, map: ['..................................', '..................................', '.............HHHH.................', '.............HHHHH................', '............HHHHHH................', '............HHHHHLL...............', '.............SSSE.................', '............WSSSS.................', '..........WWWW....................', '.........WWWW...WWSS..............', '........WWWW........SSSSSAAA......', '.....NNNNPPPPPPPP...AAAAAAALL.....', '....AAAAAPPPPPPPP...AAAAAAALL.....', '...RAAAAAAWWWWWPPWWWWWAAAAALL.....', '........AAAAAAAPAAAAAAAA..G.Y.....', '........AAAAGGKKKGAAAAAA..G.......', '.........GTTTTTTTTTT.......G......', '........G.TTTTTTTTTT.......G......', '.......G..TTTTTTTTTT.......G......', '......G.....................G.....', '.....G......................G.....', '..................................'], wheels: [[6, 20, 5], [28, 20, 5]] },
     { ms: 'Kereta', spd: 58, en: 'Car', at: 3800, A: '#2ec4b6', map: ['..........AAAAAAAAAAAA..........', '.........ALLLLLLATLLLLLA........', '........ALLLLLLLATLLLLLLA.......', '.......ALLLLLLLLATLLLLLLLA......', '..AAAAAAAAAAAAAAAAAAAAAAAAAAAA..', '.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAY.', 'RAAAAAAAAAAAAATAAAAAAAAAAAAAAAA.', '.AAAAAAAAAAAAATAAAAAAAAAAAAAAAA.', '.TTTTT.........TT.........TTTTT.'], wheels: [[7, 9, 4], [25, 9, 4]] },
     { ms: 'Kereta Lumba', spd: 80, en: 'Race Car', at: 5200, A: '#d62828', H: '#ffd23f', map: ['......................HH............', '....AA...............HHH............', '....AAA.............AAAAA...........', '....AAAAAAAAAAAAAAAAAAAAAAAAAAA.....', '...AAWWWWWWWWWWWWWWWWWWWWWWWWAAAAAA.', '...AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', '....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT..'], wheels: [[8, 7, 4], [28, 7, 4]] },
-    { ms: 'Kapal Terbang', en: 'Plane', at: 6800, A: '#3a86ff', spd: 120, fly: 34, map: ['...AA...................................', '...AAA..................................', '...AAAA.................................', '...AAAAA................................', '...WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW....', '..WWWWWLWWLWWLWWLWWLWWLWWLWWLWWWWWWWLL..', '..WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.', '...WWWWWWWWWWWWAAAAAAAAAAWWWWWWWWWWWWW..', '..................AAAAAA................', '....................AA..................'], wheels: [[12, 11, 2], [30, 11, 2]], exhaust: 'jet' },
-    { ms: 'Roket', en: 'Rocket', at: 8500, A: '#e63946', spd: 160, fly: 44, map: ['....AA..............................', '....AAA.............................', '....AAAWWWWWWWWWWWWWWWWWWWWWWWWAA...', '....AAWWWWWWLLLWWWWWWWWWWWWWWWWAAAA.', '....AWWWWWWLLLLLWWWWWWAWWWWWWWWAAAAA', '....AAWWWWWWLLLWWWWWWWWWWWWWWWWAAAA.', '....AAAWWWWWWWWWWWWWWWWWWWWWWWWAA...', '....AAA.............................', '....AA..............................', '......GGGGGGGGGGGGGGGGGGGGGGGG......'], wheels: [[10, 11, 2], [26, 11, 2]], exhaust: 'rocket' },
-    { ms: 'Kapal Angkasa', en: 'Spaceship', at: 10500, A: '#8b5cf6', spd: 220, fly: 54, map: ['..............LLLLLL..................', '............LLWWLLLLLL................', '...........LLLLLLLLLLLLL..............', '..PP....AAAAAAAAAAAAAAAAAAAAAA........', '..PPPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA...', '..PPAAAYAAAAAYAAAAAYAAAAAYAAAAAAAAAAAA', '..PPPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA...', '..PP....TTTTTTTTTTTTTTTTTTTTTT........'], wheels: [], exhaust: 'rocket' },
+    { ms: 'Kapal Terbang', en: 'Plane', at: 6800, A: '#3a86ff', spd: 120, fly: .4, map: ['...AA...................................', '...AAA..................................', '...AAAA.................................', '...AAAAA................................', '...WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW....', '..WWWWWLWWLWWLWWLWWLWWLWWLWWLWWWWWWWLL..', '..WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.', '...WWWWWWWWWWWWAAAAAAAAAAWWWWWWWWWWWWW..', '..................AAAAAA................', '....................AA..................'], wheels: [[12, 11, 2], [30, 11, 2]], exhaust: 'jet' },
+    { ms: 'Roket', en: 'Rocket', at: 8500, A: '#e63946', spd: 160, fly: .55, map: ['....AA..............................', '....AAA.............................', '....AAAWWWWWWWWWWWWWWWWWWWWWWWWAA...', '....AAWWWWWWLLLWWWWWWWWWWWWWWWWAAAA.', '....AWWWWWWLLLLLWWWWWWAWWWWWWWWAAAAA', '....AAWWWWWWLLLWWWWWWWWWWWWWWWWAAAA.', '....AAAWWWWWWWWWWWWWWWWWWWWWWWWAA...', '....AAA.............................', '....AA..............................', '......GGGGGGGGGGGGGGGGGGGGGGGG......'], wheels: [[10, 11, 2], [26, 11, 2]], exhaust: 'rocket' },
+    { ms: 'Kapal Angkasa', en: 'Spaceship', at: 10500, A: '#8b5cf6', spd: 220, fly: .7, map: ['..............LLLLLL..................', '............LLWWLLLLLL................', '...........LLLLLLLLLLLLL..............', '..PP....AAAAAAAAAAAAAAAAAAAAAA........', '..PPPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA...', '..PPAAAYAAAAAYAAAAAYAAAAAYAAAAAAAAAAAA', '..PPPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA...', '..PP....TTTTTTTTTTTTTTTTTTTTTT........'], wheels: [], exhaust: 'rocket' },
   ];
   VEH.forEach(v => {
     v.img = sprite(v.map, { ...BASEPAL, A: v.A, H: v.H || '#ffd23f', ...(v.pal || {}) });
@@ -389,6 +389,15 @@ const Scene = (() => {
     cx.globalAlpha = 1;
   }
 
+  // Cruising altitude: a share of the sky (plane < rocket < spaceship), never above the distance meter.
+  function flyTarget(v) {
+    if (!v.fly) return 0;
+    const m = document.querySelector('#hud .meter'), mr = m && m.getBoundingClientRect();
+    const clear = !mr || mr.right / PX + 6 < Vx - v.img.width; // past the meter's right edge: only the top bar above
+    const top = clear ? 30 : Math.max(22, mr.bottom / PX + 6);
+    const tilt = v.img.width * Math.sin(15 * Math.PI / 180); // nose rises this much when pitched up
+    return Math.max(0, Math.min(v.fly * Vy, Vy + 13 - v.foot * 2 - top - tilt));
+  }
   function frame(ms) {
     const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; t += dt;
     const hud = document.getElementById('hud');
@@ -405,13 +414,16 @@ const Scene = (() => {
     }
     const v = VEH[shown], sc = 2;
     const base = (stalled > 0 ? 4 : v.spd) * (calm ? .4 : 1);
-    alt += (Math.min(v.fly || 0, Vy * .4, api.home ? 12 : 1e9) - alt) * Math.min(1, dt * 1.6); // take off / land smoothly
+    const flyAlt = flyTarget(v);
+    alt += (Math.min(flyAlt, api.home ? 12 : 1e9) - alt) * Math.min(1, dt * 1.2); // take off / land smoothly
+    if (v.fly) alt = Math.min(alt, flyAlt); // the sky can shrink (race HUD): never poke above it
     subK = Math.min(1, subK + dt * 1.2);
     cruise += (base + boostV) * dt;
     wheelA += (base + boostV) * dt / 6;
     lunge += (Math.max(-34, Math.min(46, (target - dist) * PXM * .25)) - lunge) * Math.min(1, dt * 6);
     slide *= Math.exp(-dt * 3);
-    Vx = Math.round((r.left + r.width * .3) / PX + lunge - slide);
+    const air = v.fly ? Math.min(1, alt / Math.max(1, Vy * .25)) : 0; // airborne rides drift right, clear of the distance meter
+    Vx = Math.round((r.left + r.width * (.3 + .3 * air)) / PX + lunge - slide);
 
     shakeP *= Math.exp(-dt * 5); flash *= Math.exp(-dt * 4); pop *= Math.exp(-dt * 4);
     const amp = calm ? 0 : shakeP + tens * 1.8;
@@ -470,13 +482,13 @@ const Scene = (() => {
     }
 
     // exhaust, dust, boost flames, speed streaks
-    const iw = v.img.width * sc, ih = v.img.height * sc, flying = alt > 6, hover = alt + (flying ? Math.sin(t * 2.2) * 2 : 0);
+    const iw = v.img.width * sc, ih = v.img.height * sc, flying = alt > 6, hover = alt + (flying ? Math.sin(t * 2.2) * (2 + alt * .03) : 0); // higher = lazier, wider drift
     const vy0 = Vy + 13 - v.foot * sc - hover; // body top so wheels sit in the road
     emitAcc += dt * (calm ? 12 : 45);
     const boosting = target - dist > 30;
     while (emitAcc > 1) {
       emitAcc--;
-      const tdy = flying && v.fly ? Math.sin(15 * Math.PI / 180 * Math.min(1, alt / (v.fly * .8))) * iw / 2 : 0; // tail drops when the nose is up
+      const tdy = flying && v.fly ? Math.sin(15 * Math.PI / 180 * Math.min(1, alt / Math.max(1, flyAlt * .6))) * iw / 2 : 0; // tail drops when the nose is up
       const rx = Vx - iw / 2, ey = vy0 + ih * .7 + tdy;
       if (v.exhaust === 'rocket' || boosting) { const c = boosting ? ['#a8e6ff', '#ffffff', '#ffd23f', '#ff9f1c'][rnd() * 4 | 0] : ['#ffb703', '#ff9f1c', '#e63946'][rnd() * 3 | 0]; P(rx + 2, ey + (rnd() - .5) * 6, -60 - rnd() * 80 - boostV * .3, (rnd() - .5) * 14, .35, c, 2); }
       if (v.exhaust === 'jet') P(rx + 4, vy0 + ih * .5 + tdy, -50 - boostV * .3, 0, .7, '#ffffff', 1);
@@ -495,9 +507,9 @@ const Scene = (() => {
     const s = sc * (1 + pop * .45), bw = Math.round(v.img.width * s), bh = Math.round(v.img.height * s);
     const bob = flying ? 0 : stalled > 0 ? Math.round(Math.sin(t * 40)) : Math.round(Math.sin(t * (14 + shown * 2)) * .6);
     const bx = Math.round(Vx - bw / 2), by = Math.round(Vy + 13 - v.foot * s - hover + bob - pop * 6);
-    const shw = Math.max(6, (iw - 8) * (1 - alt / 90)); rect(Vx - shw / 2, Vy + 13, shw, 2, `rgba(0,0,0,${.35 - alt / 250})`); // shadow shrinks as it climbs
+    const shw = Math.max(6, (iw - 8) * (1 - Math.min(.85, alt / Math.max(1, Vy)))); rect(Vx - shw / 2, Vy + 13, shw, 2, `rgba(0,0,0,${Math.max(.08, .35 - alt / Math.max(1, Vy) * .4)})`); // shadow shrinks as it climbs
     if (flying && v.fly) { // nose up ~15° once airborne, easing in with altitude
-      const tilt = -15 * Math.PI / 180 * Math.min(1, alt / (v.fly * .8));
+      const tilt = -15 * Math.PI / 180 * Math.min(1, alt / Math.max(1, flyAlt * .6));
       cx.save(); cx.translate(bx + bw / 2, by + bh / 2); cx.rotate(tilt); cx.drawImage(v.img, -bw / 2, -bh / 2, bw, bh); cx.restore();
     } else cx.drawImage(v.img, bx, by, bw, bh);
     if (alt < 10) for (const [wx, wy, wr] of v.wheels) wheel(bx + (wx + 1) * s, by + (wy + 1) * s - bob, wr, wheelA, Math.round(s));
@@ -536,7 +548,7 @@ const Scene = (() => {
   Object.defineProperty(api, 'subject', { get: () => subCur, set: id => { id = SUBJ[id] ? id : null; if (id !== subCur) { subPrev = subCur; subCur = id; subK = subPrev ? 0 : 1; } } });
   return Object.assign(api, {
     fmt, name,
-    reset(d = 0) { dist = target = d; shown = tierAt(d); alt = Math.min(VEH[shown].fly || 0, Vy * .4); pop = tens = lunge = slide = stalled = 0; parts.length = texts.length = 0; },
+    reset(d = 0) { dist = target = d; shown = tierAt(d); alt = flyTarget(VEH[shown]); pop = tens = lunge = slide = stalled = 0; parts.length = texts.length = 0; },
     boost(m) {
       target += m; shakeP = Math.max(shakeP, 2); flash = Math.max(flash, .2); flashCol = '255,240,180';
       texts.push({ txt: '+' + fmt(m), x: Vx + 10, y: Vy - 40, life: 1.4, col: '#ffd23f' });

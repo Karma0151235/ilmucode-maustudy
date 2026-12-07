@@ -15,7 +15,7 @@
 (function (root) {
   const SEED = {
     id: 'seed-dskp', kind: 'seed', year: null, school: null, state: null, subject: null, paper: null,
-    label: { ms: 'Bank MauStudy', en: 'MauStudy bank' },
+    label: { ms: 'Soalan MauStudy (silibus KSSM)', en: 'MauStudy question (KSSM syllabus)' },
     note: { ms: 'Ditulis sendiri daripada DSKP KSSM, bukan kertas peperiksaan', en: 'Our own words from the KSSM DSKP, not an exam paper' },
   };
 

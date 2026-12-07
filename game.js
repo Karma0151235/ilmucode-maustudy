@@ -272,7 +272,7 @@ function paperHtml(q, anim) {
   const s = q.source, seed = s.kind === 'seed';
   const kind = s.kind === 'spm' ? 'SPM' : L('PERCUBAAN', 'TRIAL');
   const label = seed ? side(s.note) : `${kind} ${s.year} · ${s.school || L('Kertas negeri', 'State paper')} · ${s.state || L('Kebangsaan', 'National')}${s.paper ? ' · ' + s.paper : ''}${s.no ? ' · S' + s.no : ''}`;
-  const lines = seed ? ['MAUSTUDY', 'BANK', 'KSSM DSKP', L('Ditulis sendiri', 'Own words'), '']
+  const lines = seed ? [L('SOALAN', 'QUESTION'), 'MAUSTUDY', L('Silibus KSSM', 'KSSM syllabus'), L('Bukan kertas SPM', 'Not an exam paper'), '']
     : [kind, s.year, s.school || L('Kertas negeri', 'State paper'), s.state || L('Kebangsaan', 'National'), [s.paper, s.no && 'S' + s.no].filter(Boolean).join(' · ')];
   return `<figure class="paper${anim ? ' drop' : ''}${seed ? ' seed' : ''}" title="${esc(label)}" aria-label="${L('Sumber', 'Source')}: ${esc(label)}">
     <div class="sheet"><i class="clip"></i>
